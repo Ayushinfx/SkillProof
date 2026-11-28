@@ -1,0 +1,10 @@
+target/
+data/
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+*.log
