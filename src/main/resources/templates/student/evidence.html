@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Evidence')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('evidence')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Evidence')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Evidence</h1>
+          <p class="muted mb-0">
+            The proof behind each skill. A link, a document, or both.
+          </p>
+        </div>
+      </div>
+
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        <span>
+          Everything you file here enters as <strong>self-reported</strong>,
+          which carries almost no weight in the score. A reviewer grades each
+          piece when they assess the skill. Uploading a certificate does not
+          verify anything on its own.
+        </span>
+      </div>
+
+      <!-- ===================================== File new evidence -->
+      <div class="card mb-5" th:if="${!skills.isEmpty()}">
+        <div class="card-head"><h3>File new evidence</h3></div>
+        <div class="card-body">
+          <form th:action="@{/evidence}" method="post" enctype="multipart/form-data">
+
+            <div class="field-row">
+              <div class="field">
+                <label class="label" for="skillId">Which skill does this prove?</label>
+                <select class="select" id="skillId" name="skillId" required>
+                  <option value="" disabled selected>Choose a skill</option>
+                  <option th:each="s : ${skills}" th:value="${s.id}"
+                          th:disabled="${s.isPending()}"
+                          th:text="${s.name} + ' (' + ${s.status.label}
+                                   + (s.isPending() ? ' — locked while in review' : '') + ')'">Skill</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="label" for="kind">Kind of evidence</label>
+                <select class="select" id="kind" name="kind" required>
+                  <option th:each="k : ${kinds}" th:value="${k}"
+                          th:text="${k.label} + ' — ' + ${k.hint}">Kind</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="title">Title</label>
+              <input class="input" type="text" id="title" name="title" required
+                     maxlength="160" placeholder="Campus placement portal API"/>
+            </div>
+
+            <div class="field">
+              <label class="label" for="description">What is it, and what was your part?</label>
+              <textarea class="textarea" id="description" name="description" maxlength="1000"
+                        placeholder="Be specific about what you built and how it was used. This is what a reviewer reads first."></textarea>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="label" for="url">Link</label>
+                <input class="input" type="url" id="url" name="url"
+                       placeholder="https://github.com/you/project"/>
+                <div class="hint">Must start with http:// or https://</div>
+              </div>
+
+              <div class="field">
+                <label class="label" for="file">Document</label>
+                <input class="input-file" type="file" id="file" name="file"/>
+                <div class="hint">
+                  <th:block th:text="${#strings.listJoin(allowedExtensions, ', ')}">pdf</th:block>,
+                  up to <span th:text="${maxUpload}">5 MB</span>.
+                  Only you and reviewers can open it.
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row-3 grid">
+              <div class="field">
+                <label class="label" for="complexity">Complexity</label>
+                <select class="select" id="complexity" name="complexity">
+                  <option value="1">1 — a small exercise</option>
+                  <option value="2">2 — a guided assignment</option>
+                  <option value="3" selected>3 — a real, working piece of work</option>
+                  <option value="4">4 — substantial, used by other people</option>
+                  <option value="5">5 — large, sustained, or in production</option>
+                </select>
+                <div class="hint">A reviewer can disagree with this.</div>
+              </div>
+
+              <div class="field">
+                <label class="label" for="completedOn">Completed on</label>
+                <input class="input" type="date" id="completedOn" name="completedOn"
+                       th:attr="max=${today}" th:value="${today}" required/>
+                <div class="hint">Older work counts slightly less.</div>
+              </div>
+
+              <div class="field">
+                <label class="label" for="achievementId">Part of a portfolio item?</label>
+                <select class="select" id="achievementId" name="achievementId">
+                  <option value="">Not linked</option>
+                  <option th:each="a : ${achievements}" th:value="${a.id}"
+                          th:text="${a.type.label} + ': ' + ${a.title}">Item</option>
+                </select>
+                <div class="hint">Optional. Gives a reviewer more context.</div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+              <th:block th:replace="~{fragments/icons :: icon('plus')}"></th:block>
+              File evidence
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card mb-5" th:if="${skills.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('spark', 'Add a skill first',
+            'Evidence is always attached to a skill, so there needs to be one to
+             attach it to.')}"></div>
+          <div class="center">
+            <a th:href="@{/skills}" class="btn btn-primary">Add a skill</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Filed evidence -->
+      <div class="section-head">
+        <h2>Filed evidence</h2>
+        <span class="section-note" th:text="${items.size()} + ' total'">0 total</span>
+      </div>
+
+      <div class="card" th:if="${items.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('file', 'Nothing filed yet',
+            'Add a link or upload a document above.')}"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" th:unless="${items.isEmpty()}">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Evidence</th>
+              <th>Skill</th>
+              <th>Kind</th>
+              <th class="num">Complexity</th>
+              <th>Completed</th>
+              <th>Tier</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="e : ${items}">
+              <td>
+                <span class="strong" th:text="${e.title}">Title</span>
+                <div class="tiny dim row" style="gap: 10px">
+                  <a th:if="${e.hasLink()}" th:href="${e.url}" class="row" style="gap: 4px"
+                     target="_blank" rel="noopener noreferrer nofollow">
+                    <th:block th:replace="~{fragments/icons :: icon('link')}"></th:block>
+                    link
+                  </a>
+                  <a th:if="${e.hasFile()}" th:href="@{'/evidence/' + ${e.id} + '/file'}"
+                     class="row" style="gap: 4px">
+                    <th:block th:replace="~{fragments/icons :: icon('file')}"></th:block>
+                    <span th:text="${e.originalFilename}">document</span>
+                    <span th:text="'(' + ${e.readableSize()} + ')'">size</span>
+                  </a>
+                </div>
+                <div class="tiny dim mt-2" th:if="${e.achievement != null}"
+                     th:text="'Part of: ' + ${e.achievement.title}">linked</div>
+              </td>
+              <td>
+                <span class="small strong" th:text="${e.skill.name}">Skill</span>
+                <div class="tiny">
+                  <th:block th:replace="~{fragments/bits :: status(${e.skill.status})}"></th:block>
+                </div>
+              </td>
+              <td class="small" th:text="${e.kind.label}">Kind</td>
+              <td class="num" th:text="${e.complexity} + ' / 5'">0</td>
+              <td class="small dim tight"
+                  th:text="${#temporals.format(e.completedOn, 'MMM yyyy')}">Date</td>
+              <td><th:block th:replace="~{fragments/bits :: tier(${e.tier})}"></th:block></td>
+              <td class="tight">
+                <!-- Verified evidence has no delete control, because the
+                     service refuses it: a verified skill must not be left
+                     standing on nothing. -->
+                <form th:unless="${e.isVerified() or e.skill.isPending()}"
+                      th:action="@{'/evidence/' + ${e.id} + '/delete'}" method="post">
+                  <button type="submit" class="btn btn-sm btn-danger">
+                    <th:block th:replace="~{fragments/icons :: icon('trash')}"></th:block>
+                  </button>
+                </form>
+                <span th:if="${e.isVerified()}" class="tiny dim">on the record</span>
+                <span th:if="${e.skill.isPending() and !e.isVerified()}" class="tiny dim">in review</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

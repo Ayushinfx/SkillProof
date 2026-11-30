@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Small reusable pieces. Keeping these as fragments is what makes a verified
+  badge look and read identically on a dashboard, a public profile and a
+  reviewer queue, which matters when the whole product is a claim about
+  trustworthiness.
+-->
+
+<!-- ===================================================================
+     Status badge.
+
+     Always three channels: a glyph, a word, and colour last. A reader with no
+     colour perception at all still gets the status from the icon and the text,
+     which is why no badge anywhere in this application is colour alone.
+     =================================================================== -->
+<span th:fragment="status(status)"
+      class="badge"
+      th:classappend="${status.name() == 'VERIFIED' ? 'badge-verified'
+                       : (status.name() == 'PENDING' ? 'badge-pending'
+                       : (status.name() == 'REJECTED' ? 'badge-rejected' : 'badge-neutral'))}">
+  <th:block th:switch="${status.name()}">
+    <th:block th:case="'VERIFIED'" th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+    <th:block th:case="'PENDING'" th:replace="~{fragments/icons :: icon('clock')}"></th:block>
+    <th:block th:case="'REJECTED'" th:replace="~{fragments/icons :: icon('x')}"></th:block>
+    <th:block th:case="*" th:replace="~{fragments/icons :: icon('dash')}"></th:block>
+  </th:block>
+  <span th:text="${status.label}">Status</span>
+</span>
+
+<!-- ===================================================================
+     Evidence tier badge. A tier is what a reviewer decided a document is
+     worth, so it is shown with its weight rather than as a bare word.
+     =================================================================== -->
+<span th:fragment="tier(tier)"
+      class="badge"
+      th:classappend="${tier.verified ? 'badge-verified' : 'badge-neutral'}"
+      th:title="${tier.hint}">
+  <th:block th:replace="~{fragments/icons :: icon(${tier.verified ? 'shield-check' : 'dash'})}"></th:block>
+  <span th:text="${tier.label}">Tier</span>
+</span>
+
+<!-- ===================================================================
+     Confidence indicator. Three pips, filled by level, so the signal has a
+     shape as well as a colour. Confidence is deliberately separate from the
+     score: one strong piece of evidence and three of them can produce a
+     similar number but should not inspire similar trust.
+     =================================================================== -->
+<span th:fragment="confidence(level)"
+      class="confidence"
+      th:classappend="${level == 'High' ? 'confidence-high' : (level == 'Low' ? 'confidence-low' : '')}"
+      th:with="filled=${level == 'High' ? 3 : (level == 'Medium' ? 2 : 1)}">
+  <span class="confidence-pips" aria-hidden="true">
+    <span class="confidence-pip" th:each="i : ${#numbers.sequence(1, 3)}"
+          th:classappend="${i <= filled ? 'on' : ''}"></span>
+  </span>
+  <span class="dim" th:text="${level} + ' confidence'">Confidence</span>
+</span>
+
+<!-- ===================================================================
+     Avatar. A photograph when there is one, otherwise initials, never a
+     broken image icon.
+     =================================================================== -->
+<span th:fragment="avatar(student, size)" class="avatar" th:classappend="${size}">
+  <img th:if="${student.photoUrl != null}" th:src="${student.photoUrl}" alt="" loading="lazy"/>
+  <th:block th:unless="${student.photoUrl != null}" th:text="${student.initials()}">AB</th:block>
+</span>
+
+<!-- ===================================================================
+     A person cell: avatar, linked name, and the line that places them.
+     =================================================================== -->
+<span th:fragment="who(student)" class="who">
+  <th:block th:replace="~{fragments/bits :: avatar(${student}, 'avatar-sm')}"></th:block>
+  <span class="who-text">
+    <a class="who-name" th:href="@{'/p/' + ${student.slug}}" th:text="${student.name}">Name</a>
+    <span class="who-meta" th:text="${student.college}">College</span>
+  </span>
+</span>
+
+<!-- ===================================================================
+     Reputation composition.
+
+     A segmented bar with a 2px surface gap between segments, three
+     categorical hues, and a legend that names and numbers every segment. The
+     numbers are in the legend rather than on the bar because three labels on a
+     12px bar would collide.
+     =================================================================== -->
+<div th:fragment="composition(reputation)" th:if="${reputation.total > 0}">
+  <div class="stack" role="img"
+       th:attr="aria-label='Reputation composition: ' + ${reputation.skillPoints} + ' from verified skills, '
+                + ${reputation.achievementPoints} + ' from verified achievements, '
+                + ${reputation.endorsementPoints} + ' from endorsements'">
+    <span class="seg-1" th:if="${reputation.skillPoints > 0}"
+          th:style="'width:' + ${#numbers.formatDecimal(100.0 * reputation.skillPoints / reputation.total, 1, 1)} + '%'"></span>
+    <span class="seg-2" th:if="${reputation.achievementPoints > 0}"
+          th:style="'width:' + ${#numbers.formatDecimal(100.0 * reputation.achievementPoints / reputation.total, 1, 1)} + '%'"></span>
+    <span class="seg-3" th:if="${reputation.endorsementPoints > 0}"
+          th:style="'width:' + ${#numbers.formatDecimal(100.0 * reputation.endorsementPoints / reputation.total, 1, 1)} + '%'"></span>
+  </div>
+  <div class="legend">
+    <span class="legend-item">
+      <span class="legend-swatch seg-1"></span>
+      Verified skills
+      <span class="legend-value" th:text="${reputation.skillPoints}">0</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-swatch seg-2"></span>
+      Verified achievements
+      <span class="legend-value" th:text="${reputation.achievementPoints}">0</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-swatch seg-3"></span>
+      Endorsements
+      <span class="legend-value" th:text="${reputation.endorsementPoints}">0</span>
+    </span>
+  </div>
+</div>
+
+<!-- ===================================================================
+     Evidence strength meter, labelled with its number and its confidence.
+     =================================================================== -->
+<div th:fragment="strength(s)" class="meter-row">
+  <span class="meter" th:classappend="${s.strength >= 60 ? 'meter-ok' : ''}">
+    <span th:style="'width:' + ${s.strength} + '%'"></span>
+  </span>
+  <span class="meter-value" th:text="${s.strength}">0</span>
+</div>
+
+<!-- ===================================================================
+     A single magnitude bar row. One hue throughout, because these rows
+     compare size and a second hue would imply a kind.
+     =================================================================== -->
+<div th:fragment="bar(label, value, percent)" class="bar-row">
+  <span class="bar-label" th:text="${label}" th:title="${label}">Label</span>
+  <span class="bar-track">
+    <span class="bar-fill" th:style="'width:' + ${percent} + '%'"></span>
+  </span>
+  <span class="bar-value" th:text="${value}">0</span>
+</div>
+
+<!-- ===================================================================
+     Empty state. Says what is missing and what to do about it.
+     =================================================================== -->
+<div th:fragment="empty(icon, title, message)" class="empty">
+  <span class="empty-icon">
+    <th:block th:replace="~{fragments/icons :: icon(${icon})}"></th:block>
+  </span>
+  <h3 th:text="${title}">Nothing here yet</h3>
+  <p th:text="${message}">Add something to get started.</p>
+</div>
+
+</body>
+</html>

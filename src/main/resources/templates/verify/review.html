@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Review submission')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!--
+  The review page.
+
+  Reaching this page at all required a scope check, an ownership check and a
+  state check in VerificationService.forReview, because the page shows private
+  evidence. Submitting the decision runs all three again, so an authorisation
+  that changed between the page load and the click cannot be exploited.
+-->
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('verify')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Review submission')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <div class="row mb-2">
+            <h1 th:text="${request.subjectTitle()}">Title</h1>
+            <th:block th:replace="~{fragments/bits :: status(${request.status})}"></th:block>
+          </div>
+          <p class="muted mb-0">
+            <span th:text="${request.subjectType.label}">Type</span>
+            &middot;
+            <span th:text="${request.subjectDetail()}">Detail</span>
+            &middot;
+            <span th:text="'under ' + ${request.category.label}">Category</span>
+          </p>
+        </div>
+        <div class="page-head-actions">
+          <a th:href="@{/verify}" class="btn">Back to the queue</a>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <div class="col" style="gap: var(--s4)">
+
+          <!-- ============================= What is being claimed -->
+          <div class="card">
+            <div class="card-head"><h3>The claim</h3></div>
+            <div class="card-body">
+
+              <th:block th:if="${request.subjectType.name() == 'SKILL'}"
+                        th:with="s=${request.skill}">
+                <div class="facts mb-4">
+                  <div><dt>Skill</dt><dd class="strong" th:text="${s.name}">Skill</dd></div>
+                  <div><dt>Category</dt><dd th:text="${s.category.label}">Category</dd></div>
+                  <div>
+                    <dt>Level claimed</dt>
+                    <dd>
+                      <span class="strong" th:text="${s.level.label}">Level</span>
+                      <span class="dim small" th:text="' — ' + ${s.level.hint}">hint</span>
+                    </dd>
+                  </div>
+                </div>
+
+                <div class="panel" th:if="${strengths[s.id] != null}"
+                     th:with="st=${strengths[s.id]}">
+                  <div class="row mb-2">
+                    <span class="small strong">Evidence strength as it stands</span>
+                    <span class="right">
+                      <th:block th:replace="~{fragments/bits :: confidence(${st.confidence})}"></th:block>
+                    </span>
+                  </div>
+                  <div th:replace="~{fragments/bits :: strength(${st})}"></div>
+                  <p class="tiny dim mt-3 mb-0">
+                    This figure reflects the tiers currently on the evidence. Your
+                    grading below is what will change it.
+                  </p>
+                </div>
+              </th:block>
+
+              <th:block th:if="${request.subjectType.name() == 'ACHIEVEMENT'}"
+                        th:with="a=${request.achievement}">
+                <div class="facts mb-4">
+                  <div><dt>Item</dt><dd class="strong" th:text="${a.title}">Title</dd></div>
+                  <div><dt>Kind</dt><dd th:text="${a.type.label}">Type</dd></div>
+                  <div th:if="${a.organisation != null}">
+                    <dt>Organisation</dt><dd th:text="${a.organisation}">Org</dd>
+                  </div>
+                  <div th:if="${a.roleOrPosition != null}">
+                    <dt>Role or position</dt><dd th:text="${a.roleOrPosition}">Role</dd>
+                  </div>
+                  <div><dt>Period</dt><dd th:text="${a.period()}">Period</dd></div>
+                  <div th:if="${a.teamEffort}">
+                    <dt>Team work</dt>
+                    <dd th:text="${a.contribution} ?: 'Yes, contribution not stated'">Yes</dd>
+                  </div>
+                </div>
+
+                <p th:if="${a.description != null}" th:text="${a.description}">Description</p>
+
+                <div class="chip-row mb-4" th:if="${!a.technologyList().isEmpty()}">
+                  <span class="chip" th:each="t : ${a.technologyList()}" th:text="${t}">Tech</span>
+                </div>
+
+                <div class="row row-wrap small" style="gap: var(--s4)">
+                  <a th:if="${a.repositoryUrl != null}" th:href="${a.repositoryUrl}"
+                     class="btn btn-sm" target="_blank" rel="noopener noreferrer nofollow">
+                    <th:block th:replace="~{fragments/icons :: icon('github')}"></th:block>
+                    Open repository
+                  </a>
+                  <a th:if="${a.demoUrl != null}" th:href="${a.demoUrl}"
+                     class="btn btn-sm" target="_blank" rel="noopener noreferrer nofollow">
+                    <th:block th:replace="~{fragments/icons :: icon('link')}"></th:block>
+                    Open reference
+                  </a>
+                </div>
+              </th:block>
+
+              <div class="note mt-4" th:if="${request.note != null}">
+                <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+                <span>
+                  <span class="strong">Note from the student:</span>
+                  <span th:text="${request.note}">note</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================= Decision -->
+          <div class="card">
+            <div class="card-head"><h3>Your decision</h3></div>
+            <div class="card-body">
+              <form th:action="@{'/verify/' + ${request.id} + '/decide'}" method="post">
+
+                <!-- Per-evidence grading. For a skill, an approval is refused
+                     unless at least one piece reaches a verified tier, so an
+                     approval always rests on a document the reviewer actually
+                     accepted rather than on the button alone. -->
+                <th:block th:if="${request.subjectType.name() == 'SKILL'}">
+                  <h4 class="mb-3">Grade each piece of evidence</h4>
+
+                  <div th:if="${request.skill.evidence.isEmpty()}" class="note mb-4">
+                    <th:block th:replace="~{fragments/icons :: icon('alert')}"></th:block>
+                    <span>There is no evidence attached. This cannot be approved.</span>
+                  </div>
+
+                  <div class="col mb-5" style="gap: var(--s4)">
+                    <div class="panel" th:each="e : ${request.skill.evidence}">
+                      <div class="row row-top row-wrap mb-3">
+                        <div class="truncate" style="flex: 1 1 240px">
+                          <div class="strong" th:text="${e.title}">Title</div>
+                          <div class="tiny dim">
+                            <span th:text="${e.kind.label}">Kind</span>
+                            &middot;
+                            <span th:text="'complexity ' + ${e.complexity} + ' / 5 as claimed'">complexity</span>
+                            &middot;
+                            <span th:text="${#temporals.format(e.completedOn, 'MMM yyyy')}">date</span>
+                          </div>
+                        </div>
+                        <span class="right">
+                          <th:block th:replace="~{fragments/bits :: tier(${e.tier})}"></th:block>
+                        </span>
+                      </div>
+
+                      <p class="small muted" th:if="${e.description != null}"
+                         th:text="${e.description}">Description</p>
+
+                      <div class="btn-row mb-4">
+                        <a th:if="${e.hasLink()}" th:href="${e.url}" class="btn btn-sm"
+                           target="_blank" rel="noopener noreferrer nofollow">
+                          <th:block th:replace="~{fragments/icons :: icon('link')}"></th:block>
+                          Open the link
+                        </a>
+                        <!-- Private document, served only through the checked
+                             download endpoint. -->
+                        <a th:if="${e.hasFile()}" th:href="@{'/evidence/' + ${e.id} + '/file'}"
+                           class="btn btn-sm">
+                          <th:block th:replace="~{fragments/icons :: icon('file')}"></th:block>
+                          <span th:text="${e.originalFilename}">document</span>
+                          <span class="dim" th:text="'(' + ${e.readableSize()} + ')'">size</span>
+                        </a>
+                        <span th:if="${!e.hasLink() and !e.hasFile()}" class="tiny dim">
+                          Nothing attached to check
+                        </span>
+                      </div>
+
+                      <div class="field mb-0">
+                        <label class="label" th:for="'tier_' + ${e.id}">
+                          What is this worth?
+                        </label>
+                        <select class="select" th:id="'tier_' + ${e.id}"
+                                th:name="'tier_' + ${e.id}">
+                          <option value="">Leave as it is</option>
+                          <option th:each="t : ${allTiers}" th:value="${t}"
+                                  th:selected="${t == e.tier}"
+                                  th:text="${t.label} + ' — ' + ${t.hint}">Tier</option>
+                        </select>
+                        <div class="hint">
+                          Only <span th:text="${assignableTiers[0].label}">Issuer verified</span>
+                          and <span th:text="${assignableTiers[1].label}">Independently verified</span>
+                          count as proof. At least one piece must reach one of them
+                          for an approval to be accepted.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </th:block>
+
+                <hr/>
+
+                <div class="field">
+                  <label class="label" for="decision">Decision</label>
+                  <select class="select" id="decision" name="decision" required>
+                    <option th:each="d : ${decisions}" th:value="${d}" th:text="${d.label}">
+                      Decision
+                    </option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="reason">
+                    Reason, and what the student should do next
+                  </label>
+                  <textarea class="textarea" id="reason" name="reason" maxlength="600"
+                            placeholder="Required for a rejection or an information request. The student reads this, so make it actionable."></textarea>
+                  <div class="hint">
+                    This is recorded permanently against your name, with a
+                    timestamp, and the student can read it.
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                  <th:block th:replace="~{fragments/icons :: icon('send')}"></th:block>
+                  Record decision
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================= Context -->
+        <div class="col" style="gap: var(--s4)">
+          <div class="card card-pad">
+            <div class="stat-label mb-3">The student</div>
+            <div class="row mb-4">
+              <th:block th:replace="~{fragments/bits :: avatar(${request.student}, '')}"></th:block>
+              <div class="truncate">
+                <a class="strong" th:href="@{'/p/' + ${request.student.slug}}"
+                   target="_blank" rel="noopener" th:text="${request.student.name}">Name</a>
+                <div class="tiny dim" th:text="${request.student.college}">College</div>
+              </div>
+            </div>
+            <div class="facts">
+              <div>
+                <dt>Department</dt>
+                <dd class="small" th:text="${request.student.department} ?: 'Not stated'">dept</dd>
+              </div>
+              <div>
+                <dt>Year</dt>
+                <dd class="small" th:text="${request.student.yearOfStudy} ?: 'Not stated'">year</dd>
+              </div>
+              <div>
+                <dt>Verified skills</dt>
+                <dd class="small" th:text="${request.student.verifiedSkillCount()}">0</dd>
+              </div>
+            </div>
+            <a th:href="@{'/p/' + ${request.student.slug}}" class="btn btn-sm btn-block mt-4"
+               target="_blank" rel="noopener">Open their full profile</a>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Submitted</div>
+            <div class="small"
+                 th:text="${#temporals.format(request.submittedAt, 'd MMM yyyy, HH:mm')}">date</div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">How to grade a tier</div>
+            <table class="calc">
+              <tbody>
+                <tr th:each="t : ${allTiers}">
+                  <td>
+                    <span class="strong small" th:text="${t.label}">Tier</span>
+                    <div class="tiny dim" th:text="${t.hint}">hint</div>
+                  </td>
+                  <td class="num strong" th:text="${#numbers.formatDecimal(t.weight, 1, 2)}">0.00</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="tiny dim mt-3 mb-0">
+              The weight is how much the piece contributes before complexity and
+              recency are applied.
+            </p>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Before you decide</div>
+            <ul class="small muted" style="padding-left: 18px; margin: 0">
+              <li class="mb-2">Does the link show work by this student, not by somebody else?</li>
+              <li class="mb-2">Does the claimed complexity match what you can see?</li>
+              <li class="mb-2">For a certificate, does the issuer match the claim?</li>
+              <li class="mb-2">For team work, is their own contribution identifiable?</li>
+              <li>If you are unsure, ask for more information rather than rejecting.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

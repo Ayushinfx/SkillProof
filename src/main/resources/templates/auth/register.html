@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Create an account')}"></head>
+<body>
+<div class="auth-shell">
+  <div style="width: 100%; max-width: 480px">
+
+    <div class="center mb-5">
+      <a th:href="@{/}" class="brand" style="font-size: 20px">
+        <span class="brand-mark">
+          <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+        </span>
+        SkillProof
+      </a>
+    </div>
+
+    <div class="auth-card">
+      <h1 class="mb-2" style="font-size: 22px">Create your account</h1>
+      <p class="muted small mb-5">
+        Start with your name and college. You can add skills, evidence and
+        projects straight afterwards.
+      </p>
+
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <!-- There is no role field here, and adding one to the request would
+           change nothing: AccountService always creates a student. Verifier and
+           administrator rights are granted by an administrator and recorded in
+           the audit log. -->
+      <form th:action="@{/register}" method="post">
+        <div class="field">
+          <label class="label" for="name">Full name</label>
+          <input class="input" type="text" id="name" name="name" required autofocus
+                 maxlength="120" placeholder="Ananya Rao"
+                 th:value="${formName}"/>
+        </div>
+
+        <div class="field">
+          <label class="label" for="college">College or university</label>
+          <input class="input" type="text" id="college" name="college" required
+                 maxlength="160" placeholder="RVCE Bengaluru"
+                 th:value="${formCollege}"/>
+        </div>
+
+        <div class="field">
+          <label class="label" for="email">Email address</label>
+          <input class="input" type="email" id="email" name="email" required
+                 autocomplete="email" placeholder="you@college.edu"
+                 th:value="${formEmail}"/>
+          <div class="hint">This is also how you sign in.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <input class="input" type="password" id="password" name="password" required
+                   autocomplete="new-password"
+                   th:attr="minlength=${minPasswordLength}"/>
+          </div>
+          <div class="field">
+            <label class="label" for="confirmPassword">Confirm password</label>
+            <input class="input" type="password" id="confirmPassword" name="confirmPassword"
+                   required autocomplete="new-password"
+                   th:attr="minlength=${minPasswordLength}"/>
+          </div>
+        </div>
+        <div class="hint mb-4">
+          At least <span th:text="${minPasswordLength}">8</span> characters.
+          Stored as a BCrypt hash, never as text.
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Create account</button>
+      </form>
+
+      <div class="note mt-5">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          Adding a skill does not make it verified. You attach evidence, send it
+          for review, and an authorised verifier decides. Nothing you can do
+          from your own account sets your work to verified.
+        </span>
+      </div>
+
+      <p class="small center mt-5 mb-0">
+        Already have an account?
+        <a th:href="@{/login}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

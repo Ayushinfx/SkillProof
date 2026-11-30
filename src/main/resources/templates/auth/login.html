@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Sign in')}"></head>
+<body>
+<div class="auth-shell">
+  <div style="width: 100%; max-width: 440px">
+
+    <div class="center mb-5">
+      <a th:href="@{/}" class="brand" style="font-size: 20px">
+        <span class="brand-mark">
+          <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+        </span>
+        SkillProof
+      </a>
+    </div>
+
+    <div class="auth-card">
+      <h1 class="mb-2" style="font-size: 22px">Sign in</h1>
+      <p class="muted small mb-5">Pick up where you left off.</p>
+
+      <div th:if="${justRegistered}" class="flash flash-ok">
+        <th:block th:replace="~{fragments/icons :: icon('check')}"></th:block>
+        <span>Account created. Sign in to start adding your work.</span>
+      </div>
+
+      <!-- Deliberately does not say which of the two was wrong, and reads the
+           same for a suspended account, so this form cannot be used to find
+           out which email addresses are registered. -->
+      <div th:if="${failed}" class="flash flash-bad" role="alert">
+        <th:block th:replace="~{fragments/icons :: icon('alert')}"></th:block>
+        <span>That email and password do not match an active account.</span>
+      </div>
+
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <form th:action="@{/login}" method="post">
+        <div class="field">
+          <label class="label" for="username">Email address</label>
+          <input class="input" type="email" id="username" name="username"
+                 autocomplete="username" required autofocus
+                 placeholder="you@college.edu"/>
+        </div>
+
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <input class="input" type="password" id="password" name="password"
+                 autocomplete="current-password" required
+                 th:attr="minlength=${minPasswordLength}"/>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Sign in</button>
+      </form>
+
+      <p class="small center mt-5 mb-0">
+        No account yet?
+        <a th:href="@{/register}">Create one</a>
+      </p>
+    </div>
+
+    <!-- Demonstration credentials. Seeded by DataSeeder on an empty database;
+         turn seeding off with skillproof.seed.enabled=false for a real
+         deployment and this panel becomes irrelevant. -->
+    <details class="disclosure mt-5">
+      <summary>Demonstration accounts</summary>
+      <div class="disclosure-body">
+        <table class="calc">
+          <thead>
+            <tr><th>Role</th><th>Email</th><th>Password</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Student</td>
+              <td class="mono">ananya-rao@demo.skillproof.dev</td>
+              <td class="mono">skillproof123</td>
+            </tr>
+            <tr>
+              <td>Verifier, software</td>
+              <td class="mono">verifier.software@skillproof.dev</td>
+              <td class="mono">verify1234</td>
+            </tr>
+            <tr>
+              <td>Verifier, campus</td>
+              <td class="mono">verifier.campus@skillproof.dev</td>
+              <td class="mono">verify1234</td>
+            </tr>
+            <tr>
+              <td>Administrator</td>
+              <td class="mono">admin@skillproof.dev</td>
+              <td class="mono">admin1234</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="tiny dim mt-3 mb-0">
+          Any seeded student works: the email is the name in lowercase with a
+          hyphen, at demo.skillproof.dev.
+        </p>
+      </div>
+    </details>
+  </div>
+</div>
+</body>
+</html>

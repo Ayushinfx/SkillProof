@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Not permitted')}"></head>
+<body>
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main">
+    <div class="wrap wrap-narrow" style="padding-top: var(--s8); padding-bottom: var(--s8)">
+      <div class="card card-pad center">
+        <span class="empty-icon" style="background: var(--bad-soft); color: var(--bad-text)">
+          <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        </span>
+        <h1 class="mb-3">You do not have permission to do that</h1>
+        <p class="lede mb-4" th:text="${reason} ?: 'That action is not available to your account.'">
+          That action is not available to your account.
+        </p>
+        <p class="small dim mb-5">
+          This is usually one of three things: the record belongs to another student,
+          the submission is outside your review scope, or the area is restricted to
+          administrators. None of those can be worked around from the interface,
+          which is the point.
+        </p>
+        <div class="btn-row" style="justify-content: center">
+          <a th:href="@{/dashboard}" class="btn btn-primary">Back to my dashboard</a>
+          <a th:href="@{/}" class="btn">Home</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Dashboard')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Dashboard')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1 th:text="'Hello, ' + ${myStudent.name.split(' ')[0]}">Hello</h1>
+          <p class="muted mb-0" th:text="${dash.completenessHint}">Next step.</p>
+        </div>
+        <div class="page-head-actions">
+          <a th:href="@{/skills}" class="btn btn-primary">
+            <th:block th:replace="~{fragments/icons :: icon('plus')}"></th:block>
+            Add a skill
+          </a>
+          <a th:href="@{/evidence}" class="btn">Attach evidence</a>
+        </div>
+      </div>
+
+      <!-- ===================================== Headline reputation -->
+      <div class="grid-sidebar mb-5">
+        <div class="card">
+          <div class="card-head">
+            <h3>Reputation</h3>
+            <span class="right tiny dim">
+              Rules version <span th:text="${dash.reputation.rulesVersion}">2.0</span>
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="hero-score mb-4">
+              <span class="n" th:text="${dash.reputation.total}">0</span>
+              <span class="of">points from verified work</span>
+            </div>
+
+            <!-- Composition: three categorical hues, named and numbered in the
+                 legend so identity never rests on colour. -->
+            <div th:if="${dash.reputation.total > 0}"
+                 th:replace="~{fragments/bits :: composition(${dash.reputation})}"></div>
+
+            <div th:if="${dash.reputation.total == 0}" class="panel">
+              <p class="small mb-0">
+                Nothing is verified yet, so your reputation is zero. That is
+                correct rather than broken: an unverified claim earns nothing
+                here. Attach evidence to a skill and send it for review.
+              </p>
+            </div>
+
+            <div class="row row-wrap mt-5" style="gap: var(--s6)">
+              <div>
+                <div class="strong" style="font-size: 18px"
+                     th:text="${dash.reputation.skillPoints}">0</div>
+                <div class="tiny dim">from skills</div>
+              </div>
+              <div>
+                <div class="strong" style="font-size: 18px"
+                     th:text="${dash.reputation.achievementPoints}">0</div>
+                <div class="tiny dim">from portfolio</div>
+              </div>
+              <div>
+                <div class="strong" style="font-size: 18px"
+                     th:text="${dash.reputation.endorsementPoints}">0</div>
+                <div class="tiny dim">
+                  from endorsements
+                  <th:block th:if="${dash.reputation.endorsements.wasCapped()}">(capped)</th:block>
+                </div>
+              </div>
+            </div>
+
+            <details class="disclosure mt-5" th:if="${dash.reputation.total > 0}">
+              <summary>Show the arithmetic</summary>
+              <div class="disclosure-body">
+                <table class="calc">
+                  <thead>
+                    <tr>
+                      <th>Verified item</th>
+                      <th class="num">Base</th>
+                      <th class="num">Evidence strength</th>
+                      <th class="num">Quality bonus</th>
+                      <th class="num">Points</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr th:each="a : ${dash.reputation.skillAwards}">
+                      <td>
+                        <span class="strong" th:text="${a.skill.name}">Skill</span>
+                        <span class="dim small" th:text="' · ' + ${a.skill.level.label}">level</span>
+                      </td>
+                      <td class="num" th:text="${a.basePoints}">0</td>
+                      <td class="num" th:text="${a.strength} + ' / 100'">0</td>
+                      <td class="num" th:text="'+' + ${a.qualityBonus}">0</td>
+                      <td class="num strong" th:text="${a.total}">0</td>
+                    </tr>
+                    <tr th:each="a : ${dash.reputation.achievementAwards}">
+                      <td>
+                        <span class="strong" th:text="${a.achievement.title}">Item</span>
+                        <span class="dim small" th:text="' · ' + ${a.achievement.type.label}">type</span>
+                      </td>
+                      <td class="num" th:text="${a.points}">0</td>
+                      <td class="num dim">not applicable</td>
+                      <td class="num dim">0</td>
+                      <td class="num strong" th:text="${a.points}">0</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="strong">Endorsements</span>
+                        <span class="dim small"
+                              th:text="' · ' + ${dash.reputation.endorsements.counted} + ' counted'">counted</span>
+                        <div class="formula"
+                             th:if="${dash.reputation.endorsements.wasCapped()}"
+                             th:text="'earned ' + ${dash.reputation.endorsements.rawPoints}
+                                      + ', capped at ' + ${dash.reputation.endorsements.cap}
+                                      + ' (a fifth of verified work)'">capped</div>
+                      </td>
+                      <td class="num dim">varies</td>
+                      <td class="num dim">not applicable</td>
+                      <td class="num dim">0</td>
+                      <td class="num strong" th:text="${dash.reputation.endorsementPoints}">0</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="4">Total reputation</td>
+                      <td class="num" th:text="${dash.reputation.total}">0</td>
+                    </tr>
+                  </tfoot>
+                </table>
+                <p class="tiny dim mt-3 mb-0">
+                  Rows are rounded individually and then added, so what you see
+                  adds up exactly to the total.
+                  <a th:href="@{/scoring}">The full model is published</a>.
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Profile completeness and counts -->
+        <div class="col" style="gap: var(--s4)">
+          <div class="card card-pad">
+            <div class="stat-label">Profile completeness</div>
+            <div class="meter-row mt-2 mb-3">
+              <span class="meter" th:classappend="${dash.profileCompleteness >= 80 ? 'meter-ok' : ''}">
+                <span th:style="'width:' + ${dash.profileCompleteness} + '%'"></span>
+              </span>
+              <span class="meter-value" th:text="${dash.profileCompleteness} + '%'">0%</span>
+            </div>
+            <p class="small muted mb-3" th:text="${dash.completenessHint}">Next step.</p>
+            <a th:href="@{/profile}" class="btn btn-sm btn-block">Edit my profile</a>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">At a glance</div>
+            <div class="facts">
+              <div>
+                <dt>Skills</dt>
+                <dd>
+                  <span class="strong" th:text="${dash.verifiedSkills}">0</span> verified
+                  <span class="dim" th:text="'of ' + ${dash.totalSkills}">of 0</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Portfolio</dt>
+                <dd>
+                  <span class="strong" th:text="${dash.verifiedAchievements}">0</span> verified
+                  <span class="dim" th:text="'of ' + ${dash.totalAchievements}">of 0</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Evidence</dt>
+                <dd><span class="strong" th:text="${dash.evidenceCount}">0</span> filed</dd>
+              </div>
+              <div>
+                <dt>Endorsements</dt>
+                <dd><span class="strong" th:text="${dash.endorsementsReceived}">0</span> received</dd>
+              </div>
+              <div>
+                <dt>In review</dt>
+                <dd>
+                  <span class="strong" th:text="${dash.openRequests}">0</span> open
+                  <a class="small" th:href="@{/verification}" th:if="${dash.openRequests > 0}">track</a>
+                </dd>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Verification state -->
+      <div class="grid grid-4 mb-5">
+        <div class="stat">
+          <div class="stat-label">Verified</div>
+          <div class="stat-value" th:text="${dash.verifiedSkills}">0</div>
+          <div class="stat-note">
+            <span class="badge badge-verified">
+              <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+              Earning points
+            </span>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Pending review</div>
+          <div class="stat-value" th:text="${dash.pendingSkills}">0</div>
+          <div class="stat-note">
+            <span class="badge badge-pending">
+              <th:block th:replace="~{fragments/icons :: icon('clock')}"></th:block>
+              With a reviewer
+            </span>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Unverified</div>
+          <div class="stat-value" th:text="${dash.unverifiedSkills}">0</div>
+          <div class="stat-note">
+            <span class="badge badge-neutral">
+              <th:block th:replace="~{fragments/icons :: icon('dash')}"></th:block>
+              Worth zero
+            </span>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Rejected</div>
+          <div class="stat-value" th:text="${dash.rejectedSkills}">0</div>
+          <div class="stat-note">
+            <span class="badge badge-rejected">
+              <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+              Needs stronger proof
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Charts -->
+      <div class="grid-halves mb-5">
+
+        <!-- Reputation growth. One series, so no legend: the heading names it.
+             Values are in the table view below the chart. -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Reputation over time</h3>
+          </div>
+          <div class="card-body">
+            <th:block th:if="${!dash.growth.isEmpty()}">
+              <div class="spark">
+                <div class="spark-col" th:each="p : ${dash.growth}"
+                     th:title="${p.label} + ': ' + ${p.total} + ' points'">
+                  <span class="spark-bar" th:style="'height:' + ${p.percentOfMax} + '%'"></span>
+                  <span class="spark-label" th:text="${p.label}">Date</span>
+                </div>
+              </div>
+              <details class="disclosure mt-4">
+                <summary>Show as a table</summary>
+                <div class="disclosure-body">
+                  <table class="calc">
+                    <thead><tr><th>Date</th><th class="num">Reputation</th></tr></thead>
+                    <tbody>
+                      <tr th:each="p : ${dash.growth}">
+                        <td th:text="${p.label}">Date</td>
+                        <td class="num" th:text="${p.total}">0</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+              <p class="tiny dim mt-3 mb-0">
+                A reading is taken whenever a review closes. A flat stretch means
+                nothing was verified in that period.
+              </p>
+            </th:block>
+
+            <div th:if="${dash.growth.isEmpty()}"
+                 th:replace="~{fragments/bits :: empty('chart', 'No history yet',
+                   'A reading is recorded each time one of your submissions is reviewed.')}"></div>
+          </div>
+        </div>
+
+        <!-- Category distribution. Magnitude, so one hue. -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Skills by category</h3>
+          </div>
+          <div class="card-body">
+            <div class="bars" th:if="${!dash.categoryDistribution.isEmpty()}">
+              <th:block th:each="s : ${dash.categoryDistribution}">
+                <div th:replace="~{fragments/bits :: bar(${s.label}, ${s.value}, ${s.percent()})}"></div>
+              </th:block>
+            </div>
+            <div th:if="${dash.categoryDistribution.isEmpty()}"
+                 th:replace="~{fragments/bits :: empty('spark', 'No skills yet',
+                   'Add a skill and it will appear here, grouped by category.')}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Recent activity -->
+      <div class="grid-halves">
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent submissions</h3>
+            <a class="right small" th:href="@{/verification}">All verification history</a>
+          </div>
+          <div class="card-body" th:if="${dash.recentRequests.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('shield', 'Nothing submitted yet',
+              'Attach evidence to a skill, then send it for verification.')}"></div>
+          </div>
+          <div th:unless="${dash.recentRequests.isEmpty()}" class="card-body">
+            <div class="timeline">
+              <div class="timeline-item" th:each="r : ${dash.recentRequests}">
+                <span class="timeline-dot"
+                      th:classappend="${r.status.name() == 'VERIFIED' ? 'is-verified'
+                                      : (r.status.name() == 'PENDING' ? 'is-pending' : 'is-rejected')}"></span>
+                <div class="row row-top">
+                  <div class="truncate">
+                    <div class="strong truncate" th:text="${r.subjectTitle()}">Title</div>
+                    <div class="tiny dim" th:text="${r.subjectDetail()}">Detail</div>
+                  </div>
+                  <span class="right">
+                    <th:block th:replace="~{fragments/bits :: status(${r.status})}"></th:block>
+                  </span>
+                </div>
+                <div class="tiny dim mt-2"
+                     th:if="${!r.decisions.isEmpty()}"
+                     th:with="d=${r.decisions[r.decisions.size() - 1]}"
+                     th:text="${d.reviewerName} + ' · ' + ${d.decision.label}">Decision</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent endorsements</h3>
+            <a class="right small" th:href="@{/endorsements}">All endorsements</a>
+          </div>
+          <div class="card-body" th:if="${dash.recentEndorsements.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('thumbs', 'No endorsements yet',
+              'Endorsements arrive from people who have seen your work. They are
+               worth a little, and only on skills that are already verified.')}"></div>
+          </div>
+          <div th:unless="${dash.recentEndorsements.isEmpty()}" class="card-body">
+            <div class="col" style="gap: var(--s4)">
+              <div th:each="e : ${dash.recentEndorsements}" class="panel">
+                <div class="row mb-2">
+                  <span class="strong small" th:text="${e.endorserName}">Name</span>
+                  <span class="badge badge-neutral" th:text="${e.endorserRole.label}">Role</span>
+                  <span class="right tiny dim" th:text="${e.skill.name}">Skill</span>
+                </div>
+                <p class="small muted mb-2" th:text="${e.comment}">Comment</p>
+                <div class="tiny dim" th:text="${e.relationship}">Relationship</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

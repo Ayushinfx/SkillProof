@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${student.name})}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!--
+  The public profile.
+
+  This page is the product. It deliberately shows unverified claims as well as
+  verified ones, clearly labelled, because hiding them would make the profile a
+  marketing page rather than a record. What it never shows is the private side
+  of verification: no uploaded documents, no reviewer notes, no rejection
+  reasons. Those are available to the student and to reviewers only, and the
+  controller does not put them in this model at all.
+-->
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main" id="main">
+    <div class="wrap" style="padding-top: var(--s6); padding-bottom: var(--s8)">
+
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <!-- ===================================== Identity -->
+      <div class="card mb-5">
+        <div class="card-body">
+          <div class="row row-top row-wrap" style="gap: var(--s5)">
+            <th:block th:replace="~{fragments/bits :: avatar(${student}, 'avatar-xl')}"></th:block>
+
+            <div style="flex: 1 1 320px; min-width: 0">
+              <h1 th:text="${student.name}">Name</h1>
+              <p class="muted mt-2 mb-3">
+                <span th:text="${student.college}">College</span>
+                <th:block th:if="${student.department != null}">
+                  &middot; <span th:text="${student.department}">Department</span>
+                </th:block>
+                <th:block th:if="${student.yearOfStudy != null}">
+                  &middot; <span th:text="${student.yearOfStudy}">Year</span>
+                </th:block>
+              </p>
+
+              <p th:if="${student.bio != null}" class="mb-4" th:text="${student.bio}">Bio</p>
+
+              <div class="chip-row mb-4" th:if="${!student.interestList().isEmpty()}">
+                <span class="chip" th:each="i : ${student.interestList()}" th:text="${i}">Interest</span>
+              </div>
+
+              <div class="row row-wrap small" style="gap: var(--s4)">
+                <a th:if="${student.githubUrl != null}" th:href="${student.githubUrl}"
+                   class="row" style="gap: 6px" target="_blank" rel="noopener noreferrer nofollow">
+                  <th:block th:replace="~{fragments/icons :: icon('github')}"></th:block>
+                  GitHub
+                </a>
+                <a th:if="${student.linkedinUrl != null}" th:href="${student.linkedinUrl}"
+                   class="row" style="gap: 6px" target="_blank" rel="noopener noreferrer nofollow">
+                  <th:block th:replace="~{fragments/icons :: icon('linkedin')}"></th:block>
+                  LinkedIn
+                </a>
+                <a th:if="${student.websiteUrl != null}" th:href="${student.websiteUrl}"
+                   class="row" style="gap: 6px" target="_blank" rel="noopener noreferrer nofollow">
+                  <th:block th:replace="~{fragments/icons :: icon('globe')}"></th:block>
+                  Website
+                </a>
+              </div>
+            </div>
+
+            <!-- Reputation -->
+            <div class="panel" style="flex: 0 0 272px">
+              <div class="stat-label">SkillProof reputation</div>
+              <div class="hero-score mt-2 mb-4">
+                <span class="n" th:text="${reputation.total}">0</span>
+              </div>
+
+              <div th:if="${reputation.total > 0}"
+                   th:replace="~{fragments/bits :: composition(${reputation})}"></div>
+
+              <p class="small muted mb-0" th:if="${reputation.total == 0}">
+                Nothing verified yet, so this profile has no reputation. The
+                claims below are shown as unverified.
+              </p>
+
+              <div class="row row-wrap mt-4" style="gap: var(--s4)">
+                <div>
+                  <div class="strong" th:text="${reputation.verifiedSkills}">0</div>
+                  <div class="tiny dim">verified skills</div>
+                </div>
+                <div>
+                  <div class="strong" th:text="${reputation.verifiedAchievements}">0</div>
+                  <div class="tiny dim">verified items</div>
+                </div>
+              </div>
+
+              <div class="tiny dim mt-4"
+                   th:text="'Rules version ' + ${reputation.rulesVersion}">rules</div>
+              <a class="small" th:href="@{/scoring}">How this is calculated</a>
+            </div>
+          </div>
+
+          <div th:if="${isOwner}" class="note mt-5">
+            <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+            <span>
+              This is your own profile, as a visitor sees it.
+              <a th:href="@{/profile}">Edit it</a>.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Domain strengths -->
+      <div class="card mb-5" th:if="${!reputation.domains.isEmpty()}">
+        <div class="card-head">
+          <h3>Strongest domains</h3>
+          <span class="right tiny dim">Reputation from verified skills in each category</span>
+        </div>
+        <div class="card-body">
+          <div class="bars">
+            <th:block th:each="d : ${reputation.domains}">
+              <div th:replace="~{fragments/bits :: bar(
+                   ${d.category.label}, ${d.points},
+                   ${reputation.domains[0].points > 0 ? (100 * d.points / reputation.domains[0].points) : 0})}"></div>
+            </th:block>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Skills -->
+      <div class="section">
+        <div class="section-head">
+          <h2>Skills</h2>
+          <span class="section-note">
+            Verified and unverified are both shown, and labelled
+          </span>
+        </div>
+
+        <div class="card" th:if="${student.skills.isEmpty()}">
+          <div class="card-body">
+            <div th:replace="~{fragments/bits :: empty('spark', 'No skills listed yet',
+              'This student has not added any skills.')}"></div>
+          </div>
+        </div>
+
+        <th:block th:each="g : ${groups}" th:if="${!student.skillsIn(g).isEmpty()}">
+          <h3 class="mt-5 mb-3" th:text="${g.label}">Group</h3>
+
+          <div class="grid grid-2">
+            <div class="card" th:each="s : ${student.skillsIn(g)}"
+                 th:with="st=${strengths[s.id]}">
+              <div class="card-head">
+                <div class="truncate">
+                  <h3 class="truncate" th:text="${s.name}">Skill</h3>
+                  <div class="tiny dim">
+                    <span th:text="${s.category.label}">Category</span>
+                    &middot;
+                    <span th:text="${s.level.label}">Level</span>
+                  </div>
+                </div>
+                <span class="right">
+                  <th:block th:replace="~{fragments/bits :: status(${s.status})}"></th:block>
+                </span>
+              </div>
+
+              <div class="card-body">
+                <!-- Strength is shown for every skill, because a visitor
+                     deserves to see that an unverified claim has thin evidence
+                     rather than simply that it is unverified. -->
+                <div class="row mb-2">
+                  <span class="tiny dim">Evidence strength</span>
+                  <span class="right">
+                    <th:block th:replace="~{fragments/bits :: confidence(${st.confidence})}"></th:block>
+                  </span>
+                </div>
+                <div th:replace="~{fragments/bits :: strength(${st})}"></div>
+
+                <!-- Evidence, as titles and public links only. No uploaded
+                     document is linked here; the label states one exists. -->
+                <div class="mt-4" th:if="${!s.evidence.isEmpty()}">
+                  <div class="tiny dim mb-2"
+                       th:text="${s.evidence.size()} + ' piece(s) of evidence'">Evidence</div>
+                  <div class="col" style="gap: var(--s2)">
+                    <div class="row row-top small" th:each="e : ${s.evidence}" style="gap: 8px">
+                      <span class="badge"
+                            th:classappend="${e.tier.verified ? 'badge-verified' : 'badge-neutral'}"
+                            th:text="${e.tier.label}">Tier</span>
+                      <span class="truncate">
+                        <a th:if="${e.hasLink()}" th:href="${e.url}"
+                           target="_blank" rel="noopener noreferrer nofollow"
+                           th:text="${e.title}">Title</a>
+                        <span th:unless="${e.hasLink()}" th:text="${e.title}">Title</span>
+                        <span class="tiny dim" th:if="${e.hasFile()}">
+                          &middot; supporting document on file
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Endorsements on this skill -->
+                <div class="mt-4" th:if="${!s.endorsements.isEmpty()}">
+                  <div class="tiny dim mb-2"
+                       th:text="${s.endorsements.size()} + ' endorsement(s)'">Endorsements</div>
+                  <div class="col" style="gap: var(--s2)">
+                    <div class="inset small" th:each="e : ${s.endorsements}">
+                      <div class="row mb-1">
+                        <span class="strong" th:text="${e.endorserName}">Name</span>
+                        <span class="badge badge-neutral" th:text="${e.endorserRole.label}">Role</span>
+                      </div>
+                      <div class="tiny dim mb-2" th:text="${e.relationship}">Relationship</div>
+                      <p class="mb-0" th:text="${e.comment}">Comment</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Endorse. Only offered when the service says this viewer
+                     may: not themselves, not twice, not suspended. -->
+                <details class="disclosure mt-4" th:if="${canEndorse[s.id]}">
+                  <summary>Endorse this skill</summary>
+                  <div class="disclosure-body">
+                    <form th:action="@{'/skills/' + ${s.id} + '/endorse'}" method="post">
+                      <input type="hidden" name="slug" th:value="${student.slug}"/>
+                      <div class="field">
+                        <label class="label" th:for="'rel-' + ${s.id}">How do you know them?</label>
+                        <input class="input" type="text" th:id="'rel-' + ${s.id}"
+                               name="relationship" required maxlength="120"
+                               placeholder="Worked together on a project"/>
+                      </div>
+                      <div class="field">
+                        <label class="label" th:for="'com-' + ${s.id}">What did you see them do?</label>
+                        <textarea class="textarea" th:id="'com-' + ${s.id}" name="comment"
+                                  required maxlength="500" style="min-height: 70px"
+                                  placeholder="Be specific. A vague endorsement helps nobody."></textarea>
+                      </div>
+                      <button type="submit" class="btn btn-sm btn-primary">Add endorsement</button>
+                      <div class="hint">
+                        One per person per skill. It is recorded as your opinion,
+                        not as verification.
+                      </div>
+                    </form>
+                  </div>
+                </details>
+
+                <div class="tiny dim mt-3" th:if="${isOwner}">
+                  You cannot endorse your own skill.
+                </div>
+                <div class="tiny dim mt-3" th:if="${!signedIn}">
+                  <a th:href="@{/login}">Sign in</a> to endorse this skill.
+                </div>
+              </div>
+            </div>
+          </div>
+        </th:block>
+      </div>
+
+      <!-- ===================================== Portfolio -->
+      <div class="section" th:if="${!student.achievements.isEmpty()}">
+        <div class="section-head">
+          <h2>Portfolio</h2>
+        </div>
+
+        <th:block th:each="t : ${types}" th:if="${!student.achievementsOf(t).isEmpty()}">
+          <h3 class="mt-5 mb-3" th:text="${t.plural}">Section</h3>
+
+          <div class="grid grid-2">
+            <div class="card" th:each="a : ${student.achievementsOf(t)}">
+              <div class="card-head">
+                <div class="truncate">
+                  <h3 class="truncate" th:text="${a.title}">Title</h3>
+                  <div class="tiny dim">
+                    <span th:if="${a.organisation != null}" th:text="${a.organisation}">Org</span>
+                    <th:block th:if="${a.organisation != null}"> &middot; </th:block>
+                    <span th:text="${a.period()}">Period</span>
+                  </div>
+                </div>
+                <span class="right">
+                  <th:block th:replace="~{fragments/bits :: status(${a.status})}"></th:block>
+                </span>
+              </div>
+              <div class="card-body">
+                <div class="small strong mb-2" th:if="${a.roleOrPosition != null}"
+                     th:text="${a.roleOrPosition}">Role</div>
+                <p class="small" th:if="${a.description != null}" th:text="${a.description}">
+                  Description
+                </p>
+                <div class="chip-row mb-3" th:if="${!a.technologyList().isEmpty()}">
+                  <span class="chip" th:each="tech : ${a.technologyList()}" th:text="${tech}">Tech</span>
+                </div>
+                <div class="row row-wrap small" style="gap: var(--s4)">
+                  <a th:if="${a.repositoryUrl != null}" th:href="${a.repositoryUrl}"
+                     class="row" style="gap: 5px" target="_blank" rel="noopener noreferrer nofollow">
+                    <th:block th:replace="~{fragments/icons :: icon('github')}"></th:block>
+                    Repository
+                  </a>
+                  <a th:if="${a.demoUrl != null}" th:href="${a.demoUrl}"
+                     class="row" style="gap: 5px" target="_blank" rel="noopener noreferrer nofollow">
+                    <th:block th:replace="~{fragments/icons :: icon('link')}"></th:block>
+                    Reference
+                  </a>
+                </div>
+                <div class="tiny dim mt-3" th:if="${a.teamEffort}">
+                  Team work
+                  <th:block th:if="${a.contribution != null}">
+                    &middot; <span th:text="${a.contribution}">contribution</span>
+                  </th:block>
+                </div>
+              </div>
+            </div>
+          </div>
+        </th:block>
+      </div>
+
+      <!-- ===================================== All endorsements -->
+      <div class="section" th:if="${!endorsements.isEmpty()}">
+        <div class="section-head">
+          <h2>Endorsements</h2>
+          <span class="section-note">
+            Opinions from named people. Weaker than verification, and labelled as such
+          </span>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card card-pad" th:each="e : ${endorsements}">
+            <div class="row mb-2">
+              <span class="strong small" th:text="${e.endorserName}">Name</span>
+              <span class="badge badge-neutral" th:text="${e.endorserRole.label}">Role</span>
+            </div>
+            <div class="tiny dim mb-3">
+              on <span class="strong" th:text="${e.skill.name}">Skill</span>
+              &middot; <span th:text="${e.relationship}">Relationship</span>
+            </div>
+            <p class="small mb-0" th:text="${e.comment}">Comment</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Report -->
+      <div class="section" th:if="${signedIn and !isOwner}">
+        <details class="disclosure">
+          <summary>Report this profile</summary>
+          <div class="disclosure-body">
+            <p class="small muted">
+              Use this if a claim looks fabricated or the evidence belongs to
+              somebody else. An administrator reviews every report.
+            </p>
+            <form th:action="@{'/p/' + ${student.slug} + '/report'}" method="post">
+              <div class="field">
+                <label class="label" for="reason">What is the problem?</label>
+                <textarea class="textarea" id="reason" name="reason" required maxlength="600"
+                          placeholder="Be specific about which claim and why."></textarea>
+              </div>
+              <button type="submit" class="btn btn-sm btn-danger">
+                <th:block th:replace="~{fragments/icons :: icon('flag')}"></th:block>
+                Submit report
+              </button>
+            </form>
+          </div>
+        </details>
+      </div>
+
+      <div class="note mt-6">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          A SkillProof reputation measures evidence that has been reviewed. It is
+          not a measure of intelligence or professional competence, and it should
+          be read alongside the work itself rather than instead of it.
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

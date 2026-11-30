@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Leaderboards')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div th:class="${signedIn} ? 'app-shell' : 'public-shell'">
+
+  <aside th:if="${signedIn}" th:replace="~{fragments/sidebar :: sidebar('leaderboard')}"></aside>
+  <header th:unless="${signedIn}" th:replace="~{fragments/public :: header}"></header>
+
+  <div th:class="${signedIn} ? 'app-main' : 'public-main'">
+    <header th:if="${signedIn}" th:replace="~{fragments/topbar :: topbar('Leaderboards')}"></header>
+
+    <main th:class="${signedIn} ? 'app-content' : 'wrap'" id="main"
+          th:style="${signedIn} ? '' : 'padding-top: var(--s6); padding-bottom: var(--s8)'">
+
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Leaderboards</h1>
+          <p class="muted mb-0">
+            Several boards, by domain and by individual skill. Each one states
+            the verified work it is built from.
+          </p>
+        </div>
+      </div>
+
+      <!-- This is the honest framing the project needs. A single ranking of
+           people would claim more than the data supports, so the page leads
+           with domain boards and says why. -->
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          A board ranks reputation earned from verified work inside one domain.
+          It does not rank people, and it says nothing about anybody who has not
+          submitted work for review. Read it as a way to find students with
+          proven work in an area, not as a measure of ability.
+        </span>
+      </div>
+
+      <!-- Board picker -->
+      <form th:action="@{/leaderboard}" method="get" class="filter-bar">
+        <div class="field">
+          <label class="label" for="category">Domain board</label>
+          <select class="select" id="category" name="category">
+            <option value="">Featured boards</option>
+            <optgroup label="Technical">
+              <option th:each="c : ${technical}" th:value="${c}" th:text="${c.label}"
+                      th:selected="${c == selectedCategory}">Cat</option>
+            </optgroup>
+            <optgroup label="Non-technical">
+              <option th:each="c : ${nonTechnical}" th:value="${c}" th:text="${c.label}"
+                      th:selected="${c == selectedCategory}">Cat</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Show board</button>
+          <a th:href="@{/leaderboard}" class="btn btn-ghost">Featured</a>
+        </div>
+      </form>
+
+      <!-- Per-skill boards -->
+      <div class="card mb-5" th:if="${!popularSkills.isEmpty()}">
+        <div class="card-head"><h3>Boards for a single skill</h3></div>
+        <div class="card-body">
+          <div class="chip-row">
+            <a th:each="s : ${popularSkills}" class="chip"
+               th:href="@{/leaderboard(skill=${s})}" th:text="${s}">skill</a>
+          </div>
+          <p class="tiny dim mt-3 mb-0">
+            Only skills that somebody has had verified appear here.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===================================== One focused board -->
+      <th:block th:if="${focused != null}">
+        <div class="card mb-5">
+          <div class="card-head">
+            <div>
+              <h3 th:text="${focused.title}">Board</h3>
+              <div class="tiny dim" th:text="${focused.basis}">Basis</div>
+            </div>
+          </div>
+          <div class="card-body" th:if="${focused.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('trophy', 'Nothing verified here yet',
+              'No student has had work verified in this area, so the board is
+               empty. That is the honest answer rather than a filler list.')}"></div>
+          </div>
+          <div th:unless="${focused.isEmpty()}" class="table-wrap"
+               style="border: 0; border-radius: 0">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th style="width: 48px">#</th>
+                  <th>Student</th>
+                  <th class="num">Points</th>
+                  <th class="num">Evidence strength</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="r, it : ${focused.rows}">
+                  <td>
+                    <span class="rank" th:classappend="${it.count <= 3 ? 'rank-' + it.count : ''}"
+                          th:text="${it.count}">1</span>
+                  </td>
+                  <td><th:block th:replace="~{fragments/bits :: who(${r.student})}"></th:block></td>
+                  <td class="num strong" th:text="${r.points}">0</td>
+                  <td class="num" th:text="${r.strength} + ' / 100'">0</td>
+                  <td><th:block th:replace="~{fragments/bits :: confidence(${r.confidence})}"></th:block></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </th:block>
+
+      <!-- ===================================== Featured boards -->
+      <th:block th:if="${boards != null}">
+        <div class="grid grid-2">
+          <div class="card" th:each="b : ${boards}">
+            <div class="card-head">
+              <div class="truncate">
+                <h3 th:text="${b.title}">Board</h3>
+                <div class="tiny dim truncate" th:text="${b.basis}">Basis</div>
+              </div>
+              <a class="right small" th:href="@{/leaderboard(category=${b.category})}">Full board</a>
+            </div>
+
+            <div class="card-body" th:if="${b.isEmpty()}">
+              <p class="small dim mb-0">
+                Nothing verified in this domain yet.
+              </p>
+            </div>
+
+            <div th:unless="${b.isEmpty()}">
+              <table class="data">
+                <tbody>
+                  <tr th:each="r, it : ${b.rows}">
+                    <td style="width: 48px">
+                      <span class="rank" th:classappend="${it.count <= 3 ? 'rank-' + it.count : ''}"
+                            th:text="${it.count}">1</span>
+                    </td>
+                    <td><th:block th:replace="~{fragments/bits :: who(${r.student})}"></th:block></td>
+                    <td class="num strong" th:text="${r.points}">0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </th:block>
+
+      <!-- ===================================== Overall -->
+      <div class="section">
+        <div class="section-head">
+          <h2>Overall reputation</h2>
+          <span class="section-note">
+            Everything verified, across every domain
+          </span>
+        </div>
+
+        <div class="card" th:if="${overall.isEmpty()}">
+          <div class="card-body">
+            <div th:replace="~{fragments/bits :: empty('chart', 'No verified work yet',
+              'Once submissions have been reviewed, this table fills itself from
+               the database.')}"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap" th:unless="${overall.isEmpty()}">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width: 48px">#</th>
+                <th>Student</th>
+                <th>College</th>
+                <th class="num">Reputation</th>
+                <th class="num">Skills</th>
+                <th class="num">Portfolio</th>
+                <th>Strongest domain</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="r, it : ${overall}">
+                <td>
+                  <span class="rank" th:classappend="${it.count <= 3 ? 'rank-' + it.count : ''}"
+                        th:text="${it.count}">1</span>
+                </td>
+                <td><th:block th:replace="~{fragments/bits :: who(${r.student})}"></th:block></td>
+                <td class="small dim" th:text="${r.student.college}">College</td>
+                <td class="num strong" th:text="${r.total}">0</td>
+                <td class="num" th:text="${r.verifiedSkills}">0</td>
+                <td class="num" th:text="${r.verifiedAchievements}">0</td>
+                <td class="small dim"
+                    th:text="${r.topDomain() != null ? r.topDomain().category.label : '—'}">Domain</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="tiny dim mt-3">
+          A student with nothing verified does not appear on this table at all,
+          rather than appearing at the bottom. The platform has no basis for
+          placing an unreviewed claim.
+        </p>
+      </div>
+    </main>
+
+    <footer th:unless="${signedIn}" th:replace="~{fragments/public :: footer}"></footer>
+  </div>
+</div>
+</body>
+</html>

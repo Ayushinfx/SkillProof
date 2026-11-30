@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(null)}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main" id="main">
+
+    <!-- ============================================== Hero -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow">Evidence-based skill verification</span>
+            <h1 class="mt-3">Do not claim your skills. Prove them.</h1>
+            <p class="lede mb-5">
+              A resume is a list of assertions. SkillProof is a portfolio where
+              every skill carries evidence, an authorised reviewer checks that
+              evidence, and the reputation score shows you exactly which
+              reviewed work produced it.
+            </p>
+
+            <div class="btn-row mb-5">
+              <a th:href="@{/register}" class="btn btn-primary btn-lg">
+                Create your profile
+                <th:block th:replace="~{fragments/icons :: icon('arrow-right')}"></th:block>
+              </a>
+              <a th:href="@{/discover}" class="btn btn-lg">See real profiles</a>
+            </div>
+
+            <!-- Counters read from the database. If the platform had no
+                 activity, this panel would honestly show zeros. -->
+            <div class="row row-wrap" style="gap: var(--s6)">
+              <div>
+                <div class="stat-value" style="font-size: 24px"
+                     th:text="${stats.students}">0</div>
+                <div class="tiny dim">student profiles</div>
+              </div>
+              <div>
+                <div class="stat-value" style="font-size: 24px"
+                     th:text="${stats.verifiedSkills}">0</div>
+                <div class="tiny dim">verified skills</div>
+              </div>
+              <div>
+                <div class="stat-value" style="font-size: 24px"
+                     th:text="${stats.decisions}">0</div>
+                <div class="tiny dim">review decisions</div>
+              </div>
+              <div>
+                <div class="stat-value" style="font-size: 24px"
+                     th:text="${stats.evidence}">0</div>
+                <div class="tiny dim">pieces of evidence</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- An actual seeded profile, not a mock-up. -->
+          <div th:if="${example != null}" class="card" style="box-shadow: var(--shadow-lg)">
+            <div class="card-head">
+              <h3>Top profile right now</h3>
+              <span class="badge badge-accent right">Live data</span>
+            </div>
+            <div class="card-body">
+              <div class="row mb-4">
+                <th:block th:replace="~{fragments/bits :: avatar(${example.student}, 'avatar-lg')}"></th:block>
+                <div class="truncate">
+                  <a th:href="@{'/p/' + ${example.student.slug}}"
+                     style="font-size: 17px; font-weight: 650"
+                     th:text="${example.student.name}">Name</a>
+                  <div class="small dim" th:text="${example.student.college}">College</div>
+                  <div class="tiny dim" th:text="${example.student.department}">Department</div>
+                </div>
+              </div>
+
+              <div class="hero-score mb-3">
+                <span class="n" th:text="${example.total}">0</span>
+                <span class="of">reputation</span>
+              </div>
+
+              <div th:replace="~{fragments/bits :: composition(${example})}"></div>
+
+              <div class="row row-wrap mt-5" style="gap: var(--s5)">
+                <div>
+                  <div class="strong" th:text="${example.verifiedSkills}">0</div>
+                  <div class="tiny dim">verified skills</div>
+                </div>
+                <div>
+                  <div class="strong" th:text="${example.verifiedAchievements}">0</div>
+                  <div class="tiny dim">verified achievements</div>
+                </div>
+                <div th:if="${example.topDomain() != null}">
+                  <div class="strong" th:text="${example.topDomain().category.label}">Domain</div>
+                  <div class="tiny dim">strongest domain</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-foot">
+              <a th:href="@{'/p/' + ${example.student.slug}}">
+                Open the full profile and see every score broken down
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== The problem -->
+    <section class="wrap section" style="padding-top: var(--s7)">
+      <div class="grid-halves">
+        <div>
+          <span class="eyebrow">The problem</span>
+          <h2 class="mt-3 mb-4">Anybody can type anything</h2>
+          <p class="muted">
+            Students list languages, frameworks, leadership and internships.
+            Recruiters have no way to tell which of those claims is backed by
+            work and which was added because it looked good in a list.
+          </p>
+          <p class="muted">
+            The result is that everyone is assumed to be exaggerating, which is
+            unfair to the students who are not. A student who genuinely built
+            something looks the same as a student who read about it.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <h3 class="mb-4">What SkillProof changes</h3>
+          <div class="col" style="gap: var(--s4)">
+            <div class="row row-top">
+              <span class="badge badge-neutral">
+                <th:block th:replace="~{fragments/icons :: icon('dash')}"></th:block>
+                Unverified
+              </span>
+              <span class="small muted">
+                A claim with nothing behind it. Visible on the profile, clearly
+                marked, and worth zero reputation.
+              </span>
+            </div>
+            <div class="row row-top">
+              <span class="badge badge-pending">
+                <th:block th:replace="~{fragments/icons :: icon('clock')}"></th:block>
+                Pending
+              </span>
+              <span class="small muted">
+                Evidence submitted, sitting in the queue of a reviewer
+                authorised for that category.
+              </span>
+            </div>
+            <div class="row row-top">
+              <span class="badge badge-verified">
+                <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+                Verified
+              </span>
+              <span class="small muted">
+                A named reviewer checked the evidence, graded it, and signed the
+                decision with a timestamp.
+              </span>
+            </div>
+            <div class="row row-top">
+              <span class="badge badge-rejected">
+                <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+                Rejected
+              </span>
+              <span class="small muted">
+                Reviewed and not accepted, with a written reason the student can
+                act on.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== How it works -->
+    <section class="wrap section">
+      <div class="center mb-5">
+        <span class="eyebrow">How it works</span>
+        <h2 class="mt-3">Four steps, and only one of them is yours</h2>
+      </div>
+
+      <div class="grid grid-4">
+        <div class="card card-pad">
+          <div class="step-n mb-3">1</div>
+          <h3 class="mb-2">Claim a skill</h3>
+          <p class="small muted mb-0">
+            Add a skill, pick its category and say how deep it goes. At this
+            point it is worth nothing and says so.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="step-n mb-3">2</div>
+          <h3 class="mb-2">Attach evidence</h3>
+          <p class="small muted mb-0">
+            A repository, a certificate, a letter, a contest result. Links or
+            uploaded documents. Everything enters as self-reported.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="step-n mb-3">3</div>
+          <h3 class="mb-2">A reviewer decides</h3>
+          <p class="small muted mb-0">
+            A verifier authorised for that category grades each document and
+            approves, rejects, or asks for more. Never you.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="step-n mb-3">4</div>
+          <h3 class="mb-2">Reputation follows</h3>
+          <p class="small muted mb-0">
+            The score recalculates from what was verified, and shows the
+            arithmetic line by line.
+          </p>
+        </div>
+      </div>
+
+      <div class="note mt-5">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        <span>
+          Uploading a certificate does not verify anything on its own. There is
+          no field, parameter or form in this application that lets a student
+          set their own work to verified, and the entities have no setter a
+          request could bind to.
+          <a th:href="@{/how-it-works}">Read how that is enforced</a>.
+        </span>
+      </div>
+    </section>
+
+    <!-- ============================================== Features -->
+    <section class="wrap section">
+      <div class="center mb-5">
+        <span class="eyebrow">What you get</span>
+        <h2 class="mt-3">A profile that holds up to questions</h2>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('chart')}"></th:block>
+          </div>
+          <h3 class="mb-2">A score you can defend</h3>
+          <p class="small muted mb-0">
+            Every point traces back to a specific verified item. Open the
+            breakdown and the tier, complexity and recency of each piece of
+            evidence are all there.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('folder')}"></th:block>
+          </div>
+          <h3 class="mb-2">The whole portfolio</h3>
+          <p class="small muted mb-0">
+            Projects, certifications, internships and competitions, each
+            reviewed on its own and each counted once.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('thumbs')}"></th:block>
+          </div>
+          <h3 class="mb-2">Endorsements that cannot be farmed</h3>
+          <p class="small muted mb-0">
+            One per person per skill, nothing for self-endorsement, nothing at
+            all on an unverified skill, and capped at a fifth of what your
+            reviewed work earned.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('trophy')}"></th:block>
+          </div>
+          <h3 class="mb-2">Domain leaderboards</h3>
+          <p class="small muted mb-0">
+            Several boards rather than one ranking of people, each stating the
+            verified work it is built from.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('globe')}"></th:block>
+          </div>
+          <h3 class="mb-2">One public address</h3>
+          <p class="small muted mb-0">
+            A permanent link you can put on a resume. Verified and unverified
+            are both shown, and labelled, so nobody is misled.
+          </p>
+        </div>
+        <div class="card card-pad">
+          <div class="feature-icon">
+            <th:block th:replace="~{fragments/icons :: icon('file')}"></th:block>
+          </div>
+          <h3 class="mb-2">A real audit trail</h3>
+          <p class="small muted mb-0">
+            Who decided, when, and why. Decisions are append-only, so a
+            verified claim can always be traced to the person who approved it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== Top students -->
+    <section class="wrap section" th:if="${!topStudents.isEmpty()}">
+      <div class="section-head">
+        <h2>Strongest profiles</h2>
+        <span class="section-note">Ranked by total reputation from verified work</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width: 48px">#</th>
+              <th>Student</th>
+              <th class="num">Reputation</th>
+              <th class="num">Verified skills</th>
+              <th class="num">Verified achievements</th>
+              <th>Strongest domain</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="r, it : ${topStudents}">
+              <td>
+                <span class="rank" th:classappend="${'rank-' + it.count}"
+                      th:text="${it.count}">1</span>
+              </td>
+              <td><th:block th:replace="~{fragments/bits :: who(${r.student})}"></th:block></td>
+              <td class="num strong" th:text="${r.total}">0</td>
+              <td class="num" th:text="${r.verifiedSkills}">0</td>
+              <td class="num" th:text="${r.verifiedAchievements}">0</td>
+              <td class="dim small"
+                  th:text="${r.topDomain() != null ? r.topDomain().category.label : 'None yet'}">
+                Domain
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tiny dim mt-3">
+        This table is a live query, not a fixture. A student with no verified
+        work does not appear on it.
+      </p>
+    </section>
+
+    <!-- ============================================== Call to action -->
+    <section class="wrap section" style="padding-bottom: var(--s7)">
+      <div class="card card-pad center"
+           style="background: var(--brand-800); border-color: var(--brand-800)">
+        <h2 style="color: #fff" class="mb-3">Your skills. Your work. Your proof.</h2>
+        <p class="mb-5" style="color: #c7d2e1; max-width: 56ch; margin-inline: auto">
+          Build a profile where the evidence is attached, the review is real,
+          and the number can be explained.
+        </p>
+        <div class="btn-row" style="justify-content: center">
+          <a th:href="@{/register}" class="btn btn-lg" style="background: #fff; border-color: #fff">
+            Create your profile
+          </a>
+          <a th:href="@{/scoring}" class="btn btn-lg btn-ghost" style="color: #fff">
+            Read the scoring model
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

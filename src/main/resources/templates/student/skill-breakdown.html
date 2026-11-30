@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Score breakdown')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('skills')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Score breakdown')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <div class="row mb-2">
+            <h1 th:text="${skill.name}">Skill</h1>
+            <th:block th:replace="~{fragments/bits :: status(${skill.status})}"></th:block>
+          </div>
+          <p class="muted mb-0">
+            <span th:text="${skill.category.label}">Category</span>
+            &middot;
+            <span th:text="${skill.level.label}">Level</span>
+            &middot;
+            <span th:text="'rules version ' + ${config.rulesVersion}">rules</span>
+          </p>
+        </div>
+        <div class="page-head-actions">
+          <a th:href="@{/skills}" class="btn">Back to my skills</a>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <div class="col" style="gap: var(--s4)">
+
+          <!-- ============================= The arithmetic -->
+          <div class="card">
+            <div class="card-head">
+              <h3>Evidence strength, line by line</h3>
+              <span class="right strong" th:text="${strength.strength} + ' / 100'">0</span>
+            </div>
+            <div class="card-body">
+              <div th:replace="~{fragments/bits :: strength(${strength})}"></div>
+
+              <table class="calc mt-5" th:if="${strength.hasEvidence()}">
+                <thead>
+                  <tr>
+                    <th>Evidence</th>
+                    <th class="num">Tier weight</th>
+                    <th class="num">Complexity</th>
+                    <th class="num">Recency</th>
+                    <th class="num">Position</th>
+                    <th class="num">Contributes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="l : ${strength.lines}">
+                    <td>
+                      <span class="strong" th:text="${l.evidence.title}">Title</span>
+                      <div class="tiny dim">
+                        <span th:text="${l.evidence.kind.label}">Kind</span>
+                        &middot;
+                        <span th:text="${l.evidence.tier.label}">Tier</span>
+                        &middot;
+                        <span th:text="${#temporals.format(l.evidence.completedOn, 'MMM yyyy')}">Date</span>
+                      </div>
+                    </td>
+                    <td class="num" th:text="${#numbers.formatDecimal(l.tierWeight, 1, 2)}">0.00</td>
+                    <td class="num" th:text="${l.complexity}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(l.recency, 1, 2)}">0.00</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(l.rankFactor, 1, 2)}">0.00</td>
+                    <td class="num strong"
+                        th:text="${#numbers.formatDecimal(l.contribution, 1, 2)}">0.00</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="5">
+                      Raw total
+                      <div class="formula"
+                           th:text="'strength = 100 × (1 − e^(−raw / ' + ${#numbers.formatDecimal(config.strengthScale, 1, 0)} + '))'">
+                        formula
+                      </div>
+                    </td>
+                    <td class="num" th:text="${#numbers.formatDecimal(strength.rawScore, 1, 2)}">0.00</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div th:unless="${strength.hasEvidence()}"
+                   th:replace="~{fragments/bits :: empty('file', 'No evidence attached',
+                     'Attach a repository, document, certificate or result, then send
+                      the skill for verification.')}"></div>
+
+              <div class="note mt-5">
+                <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+                <span>
+                  Evidence is ordered strongest first, and each successive piece
+                  is multiplied by
+                  <span th:text="${config.diminishingFactor}">0.7</span>.
+                  That is why a tenth weak link adds almost nothing, while one
+                  strong verified piece moves the number a long way.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================= Verification history -->
+          <div class="card">
+            <div class="card-head"><h3>Verification history</h3></div>
+            <div class="card-body">
+              <div th:if="${history.isEmpty()}"
+                   th:replace="~{fragments/bits :: empty('shield', 'Never submitted',
+                     'This skill has not been sent for review yet.')}"></div>
+
+              <div class="timeline" th:unless="${history.isEmpty()}">
+                <div class="timeline-item" th:each="r : ${history}">
+                  <span class="timeline-dot"
+                        th:classappend="${r.status.name() == 'VERIFIED' ? 'is-verified'
+                                        : (r.status.name() == 'PENDING' ? 'is-pending' : 'is-rejected')}"></span>
+                  <div class="row row-top mb-2">
+                    <span class="small strong">
+                      Submitted
+                      <span th:text="${#temporals.format(r.submittedAt, 'd MMM yyyy, HH:mm')}">date</span>
+                    </span>
+                    <span class="right">
+                      <th:block th:replace="~{fragments/bits :: status(${r.status})}"></th:block>
+                    </span>
+                  </div>
+                  <p class="small muted" th:if="${r.note != null}" th:text="${r.note}">Note</p>
+
+                  <!-- Every decision carries the reviewer, the time and the
+                       reason. These rows are append-only. -->
+                  <div class="inset mt-2" th:each="d : ${r.decisions}">
+                    <div class="row mb-2">
+                      <span class="badge"
+                            th:classappend="${d.decision.name() == 'APPROVED' ? 'badge-verified'
+                                            : (d.decision.name() == 'REJECTED' ? 'badge-rejected' : 'badge-pending')}"
+                            th:text="${d.decision.label}">Decision</span>
+                      <span class="right tiny dim"
+                            th:text="${#temporals.format(d.decidedAt, 'd MMM yyyy, HH:mm')}">when</span>
+                    </div>
+                    <div class="small">
+                      <span class="strong" th:text="${d.reviewerName}">Reviewer</span>
+                      <span class="dim" th:text="' (' + ${d.reviewerRole.label} + ')'">role</span>
+                    </div>
+                    <p class="small muted mt-2 mb-0" th:if="${d.reason != null}"
+                       th:text="${d.reason}">Reason</p>
+                    <div class="tiny dim mt-2" th:if="${d.tierGranted != null}"
+                         th:text="'Highest tier granted: ' + ${d.tierGranted.label}">tier</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================= Side panels -->
+        <div class="col" style="gap: var(--s4)">
+          <div class="card card-pad">
+            <div class="stat-label">What this skill earns</div>
+            <div class="hero-score mt-2 mb-3" th:if="${skill.status.name() == 'VERIFIED'}">
+              <span class="n" style="font-size: 38px"
+                    th:text="${config.pointsFor(skill.level)
+                              + T(java.lang.Math).round(config.pointsFor(skill.level)
+                                 * config.evidenceQualityWeight * strength.strength / 100.0)}">0</span>
+              <span class="of">points</span>
+            </div>
+            <div th:if="${skill.status.name() == 'VERIFIED'}" class="small muted">
+              <div th:text="'Base for ' + ${skill.level.label} + ': ' + ${config.pointsFor(skill.level)}">base</div>
+              <div th:text="'Quality bonus at strength ' + ${strength.strength} + ': +'
+                            + ${T(java.lang.Math).round(config.pointsFor(skill.level)
+                               * config.evidenceQualityWeight * strength.strength / 100.0)}">bonus</div>
+            </div>
+
+            <div th:unless="${skill.status.name() == 'VERIFIED'}">
+              <div class="hero-score mt-2 mb-3">
+                <span class="n" style="font-size: 38px">0</span>
+                <span class="of">points</span>
+              </div>
+              <p class="small muted mb-0">
+                Only verified skills earn reputation. Once verified, this one
+                would be worth
+                <span class="strong"
+                      th:text="${config.pointsFor(skill.level)
+                                + T(java.lang.Math).round(config.pointsFor(skill.level)
+                                   * config.evidenceQualityWeight * strength.strength / 100.0)}">0</span>
+                at its current evidence strength.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Confidence</div>
+            <th:block th:replace="~{fragments/bits :: confidence(${strength.confidence})}"></th:block>
+            <p class="small muted mt-3 mb-0" th:text="${nextStep}">Next step.</p>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Endorsements</div>
+            <div class="hero-score mb-3">
+              <span class="n" style="font-size: 30px" th:text="${skill.endorsements.size()}">0</span>
+              <span class="of">received</span>
+            </div>
+            <p class="small muted mb-0">
+              At most <span th:text="${config.endorsementsCountedPerSkill}">3</span>
+              count towards reputation on any one skill, and only while the skill
+              is verified.
+            </p>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Tier weights</div>
+            <table class="calc">
+              <tbody>
+                <tr th:each="t : ${T(com.skillproof.domain.EvidenceTier).values()}">
+                  <td>
+                    <span th:text="${t.label}">Tier</span>
+                    <div class="tiny dim" th:text="${t.hint}">hint</div>
+                  </td>
+                  <td class="num strong" th:text="${#numbers.formatDecimal(t.weight, 1, 2)}">0.00</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="tiny dim mt-3 mb-0">
+              Only a reviewer assigns a tier. Self-reported is where everything
+              starts.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

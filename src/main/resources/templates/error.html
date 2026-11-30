@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+  The catch-all error view.
+
+  Spring renders this for failures that never reach a controller, such as a
+  request for a URL that matches no mapping at all. It shows the status and
+  nothing else: no stack trace, no exception class, no request details.
+-->
+<head th:replace="~{fragments/head :: head('Error')}"></head>
+<body>
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main">
+    <div class="wrap wrap-narrow" style="padding-top: var(--s8); padding-bottom: var(--s8)">
+      <div class="card card-pad center">
+        <span class="empty-icon">
+          <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        </span>
+
+        <h1 class="mb-3" th:switch="${status}">
+          <th:block th:case="404">We could not find that page</th:block>
+          <th:block th:case="403">You do not have permission to do that</th:block>
+          <th:block th:case="405">That action is not allowed here</th:block>
+          <th:block th:case="*">Something went wrong</th:block>
+        </h1>
+
+        <p class="lede mb-5">
+          <th:block th:if="${status != null}">
+            Status <span th:text="${status}">500</span><th:block th:if="${error != null}">: <span th:text="${error}">Error</span></th:block>.
+          </th:block>
+          <th:block th:if="${status == null}">The request could not be completed.</th:block>
+        </p>
+
+        <div class="btn-row" style="justify-content: center">
+          <a th:href="@{/}" class="btn btn-primary">Home</a>
+          <a th:href="@{/discover}" class="btn">Discover students</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Verification')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('verification')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Verification')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Verification</h1>
+          <p class="muted mb-0">
+            Every submission you have made, and what each reviewer decided.
+          </p>
+        </div>
+      </div>
+
+      <div class="card" th:if="${requests.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('shield', 'Nothing submitted yet',
+            'Attach evidence to a skill, then send it for review. A verifier
+             authorised for that category will assess it.')}"></div>
+          <div class="center">
+            <a th:href="@{/skills}" class="btn btn-primary">Go to my skills</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col" style="gap: var(--s4)" th:unless="${requests.isEmpty()}">
+        <div class="card" th:each="r : ${requests}">
+          <div class="card-head">
+            <div class="truncate">
+              <h3 class="truncate" th:text="${r.subjectTitle()}">Title</h3>
+              <div class="tiny dim">
+                <span th:text="${r.subjectType.label}">Type</span>
+                &middot;
+                <span th:text="${r.subjectDetail()}">Detail</span>
+                &middot;
+                <span th:text="'reviewed under ' + ${r.category.label}">Category</span>
+              </div>
+            </div>
+            <span class="right">
+              <th:block th:replace="~{fragments/bits :: status(${r.status})}"></th:block>
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="facts mb-4">
+              <div>
+                <dt>Submitted</dt>
+                <dd class="small"
+                    th:text="${#temporals.format(r.submittedAt, 'd MMM yyyy, HH:mm')}">date</dd>
+              </div>
+              <div th:if="${r.closedAt != null}">
+                <dt>Closed</dt>
+                <dd class="small"
+                    th:text="${#temporals.format(r.closedAt, 'd MMM yyyy, HH:mm')}">date</dd>
+              </div>
+              <div th:if="${r.note != null}">
+                <dt>Your note</dt>
+                <dd class="small muted" th:text="${r.note}">note</dd>
+              </div>
+            </div>
+
+            <!-- Still open -->
+            <div th:if="${r.isOpen()}" class="panel">
+              <p class="small mb-0">
+                <span class="strong">Waiting for a reviewer.</span>
+                While this is open, the item and its evidence are locked, because
+                changing them would alter what is being assessed.
+              </p>
+            </div>
+
+            <!-- The decisions. These rows are never updated or deleted, which
+                 is what makes this history worth reading. -->
+            <div th:unless="${r.decisions.isEmpty()}">
+              <div class="small strong mb-3">Decision</div>
+              <div class="inset" th:each="d : ${r.decisions}">
+                <div class="row row-wrap mb-3">
+                  <span class="badge"
+                        th:classappend="${d.decision.name() == 'APPROVED' ? 'badge-verified'
+                                        : (d.decision.name() == 'REJECTED' ? 'badge-rejected' : 'badge-pending')}">
+                    <th:block th:replace="~{fragments/icons :: icon(
+                        ${d.decision.name() == 'APPROVED' ? 'shield-check'
+                        : (d.decision.name() == 'REJECTED' ? 'x' : 'info')})}"></th:block>
+                    <span th:text="${d.decision.label}">Decision</span>
+                  </span>
+                  <span class="small">
+                    by <span class="strong" th:text="${d.reviewerName}">Reviewer</span>
+                    <span class="dim" th:text="'(' + ${d.reviewerRole.label} + ')'">role</span>
+                  </span>
+                  <span class="right tiny dim"
+                        th:text="${#temporals.format(d.decidedAt, 'd MMM yyyy, HH:mm')}">when</span>
+                </div>
+
+                <div th:if="${d.reason != null}">
+                  <div class="tiny dim mb-1">Reason given to you</div>
+                  <p class="small mb-0" th:text="${d.reason}">Reason</p>
+                </div>
+
+                <div class="tiny dim mt-3" th:if="${d.tierGranted != null}">
+                  Highest evidence tier granted:
+                  <span class="strong" th:text="${d.tierGranted.label}">tier</span>
+                </div>
+              </div>
+
+              <!-- What to do next, depending on the outcome. -->
+              <div class="note mt-4" th:if="${r.status.name() == 'REJECTED'}">
+                <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+                <span th:if="${r.subjectType.name() == 'SKILL'}">
+                  Add stronger evidence to this skill and send it again. Adding
+                  evidence to a rejected skill makes it submittable.
+                  <a th:href="@{/evidence}">Attach evidence</a>.
+                </span>
+                <span th:unless="${r.subjectType.name() == 'SKILL'}">
+                  Improve the item and send it again from your
+                  <a th:href="@{/achievements}">portfolio</a>.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note mt-5">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        <span>
+          You cannot approve your own work, and neither can anybody who shares
+          your account. A reviewer who happens to have a student profile is
+          blocked from reviewing their own submissions by the same check.
+        </span>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

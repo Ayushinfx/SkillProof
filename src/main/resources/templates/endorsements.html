@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Endorsements')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('endorsements')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Endorsements')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Endorsements</h1>
+          <p class="muted mb-0">
+            People vouching for skills. Deliberately the weakest signal here.
+          </p>
+        </div>
+      </div>
+
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          An endorsement is not verification, and it can never make a skill
+          verified. It earns nothing at all on a skill that has not been
+          reviewed, only the first few on any one skill count, and the whole
+          endorsement component is capped at a fifth of what your reviewed work
+          earned. <a th:href="@{/scoring}">The exact rules are published</a>.
+        </span>
+      </div>
+
+      <div class="grid-halves">
+
+        <!-- ===================================== Received -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Received</h3>
+            <span class="right tiny dim" th:text="${received.size()} + ' total'">0</span>
+          </div>
+
+          <div class="card-body" th:if="${received.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('thumbs', 'None yet',
+              'Endorsements come from people who have seen your work. Share your
+               public profile with them.')}"></div>
+          </div>
+
+          <div class="card-body" th:unless="${received.isEmpty()}">
+            <div class="col" style="gap: var(--s4)">
+              <div class="panel" th:each="e : ${received}">
+                <div class="row row-wrap mb-2">
+                  <span class="strong small" th:text="${e.endorserName}">Name</span>
+                  <span class="badge badge-neutral" th:text="${e.endorserRole.label}">Role</span>
+                  <span class="right tiny dim"
+                        th:text="${#temporals.format(e.createdAt, 'd MMM yyyy')}">date</span>
+                </div>
+
+                <div class="tiny dim mb-3">
+                  on <span class="strong" th:text="${e.skill.name}">Skill</span>
+                  &middot;
+                  <th:block th:replace="~{fragments/bits :: status(${e.skill.status})}"></th:block>
+                </div>
+
+                <p class="small mb-2" th:text="${e.comment}">Comment</p>
+                <div class="tiny dim" th:text="'Relationship: ' + ${e.relationship}">rel</div>
+
+                <!-- Honest about whether this endorsement is actually counting. -->
+                <div class="tiny mt-3" th:if="${!e.skill.isVerified()}"
+                     style="color: var(--pending-text)">
+                  Earning nothing, because the skill it is on is not verified.
+                </div>
+                <div class="tiny dim mt-3" th:if="${e.skill.isVerified()}">
+                  Counting towards your reputation, subject to the per-skill
+                  limit and the overall cap.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================== Given -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Given by you</h3>
+            <span class="right tiny dim" th:text="${given.size()} + ' total'">0</span>
+          </div>
+
+          <div class="card-body" th:if="${given.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('users', 'You have not endorsed anybody',
+              'Open a profile from Discover and endorse a skill you have actually
+               seen them use.')}"></div>
+            <div class="center">
+              <a th:href="@{/discover}" class="btn btn-primary">Discover students</a>
+            </div>
+          </div>
+
+          <div class="card-body" th:unless="${given.isEmpty()}">
+            <div class="col" style="gap: var(--s4)">
+              <div class="panel" th:each="e : ${given}">
+                <div class="row row-wrap mb-2">
+                  <a class="strong small" th:href="@{'/p/' + ${e.skill.student.slug}}"
+                     th:text="${e.skill.student.name}">Name</a>
+                  <span class="right tiny dim"
+                        th:text="${#temporals.format(e.createdAt, 'd MMM yyyy')}">date</span>
+                </div>
+                <div class="tiny dim mb-3">
+                  for <span class="strong" th:text="${e.skill.name}">Skill</span>
+                </div>
+                <p class="small mb-2" th:text="${e.comment}">Comment</p>
+                <div class="tiny dim" th:text="'Relationship: ' + ${e.relationship}">rel</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-foot">
+            One endorsement per person per skill, and never for your own work.
+            Both rules are enforced by a database constraint as well as a check.
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

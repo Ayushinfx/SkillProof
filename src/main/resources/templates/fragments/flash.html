@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Flash messages. Success and failure both carry a glyph as well as a colour,
+  and the failure variant uses role="alert" so a screen reader announces a
+  rejected action rather than leaving the user wondering what happened.
+-->
+<th:block th:fragment="flash">
+  <div th:if="${success}" class="flash flash-ok">
+    <th:block th:replace="~{fragments/icons :: icon('check')}"></th:block>
+    <span th:text="${success}">Done.</span>
+  </div>
+
+  <div th:if="${error}" class="flash flash-bad" role="alert">
+    <th:block th:replace="~{fragments/icons :: icon('alert')}"></th:block>
+    <span th:text="${error}">That did not work.</span>
+  </div>
+
+  <div th:if="${info}" class="flash flash-info">
+    <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+    <span th:text="${info}">For your information.</span>
+  </div>
+</th:block>
+
+</body>
+</html>

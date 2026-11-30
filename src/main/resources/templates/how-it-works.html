@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('How it works')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main" id="main">
+    <div class="wrap" style="padding-top: var(--s7); padding-bottom: var(--s8)">
+
+      <div class="wrap-narrow" style="padding: 0; margin: 0 0 var(--s6)">
+        <span class="eyebrow">How it works</span>
+        <h1 class="mt-3 mb-4">Claims go in. Only reviewed work comes out.</h1>
+        <p class="lede">
+          SkillProof has one job: to make the difference between a claim and a
+          demonstrated skill visible. This page explains the mechanism, and the
+          parts of it that are enforced rather than merely intended.
+        </p>
+      </div>
+
+      <!-- ===================================== The four states -->
+      <div class="section">
+        <h2 class="mb-4">Every claim is in exactly one of four states</h2>
+
+        <div class="grid grid-4">
+          <div class="card card-pad">
+            <span class="badge badge-neutral mb-3">
+              <th:block th:replace="~{fragments/icons :: icon('dash')}"></th:block>
+              Unverified
+            </span>
+            <p class="small muted mb-0">
+              Added by the student, nothing checked. Shown on the profile,
+              clearly labelled, and worth zero reputation.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <span class="badge badge-pending mb-3">
+              <th:block th:replace="~{fragments/icons :: icon('clock')}"></th:block>
+              Pending
+            </span>
+            <p class="small muted mb-0">
+              Submitted with evidence, sitting in the queue of a reviewer
+              authorised for that category. Locked while there.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <span class="badge badge-verified mb-3">
+              <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+              Verified
+            </span>
+            <p class="small muted mb-0">
+              A named reviewer checked the evidence, graded each piece, and
+              signed the decision with a timestamp.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <span class="badge badge-rejected mb-3">
+              <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+              Rejected
+            </span>
+            <p class="small muted mb-0">
+              Reviewed and not accepted, with a written reason. Still worth
+              zero, and resubmittable with better evidence.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== The workflow -->
+      <div class="section">
+        <h2 class="mb-4">The verification workflow</h2>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="step">
+              <span class="step-n">1</span>
+              <div>
+                <h3>The student claims a skill and attaches evidence</h3>
+                <p class="small muted mb-0">
+                  Evidence can be a link, an uploaded document, or both. It can
+                  cite a portfolio item for context. Whatever it is, it enters at
+                  the self-reported tier, whose weight in the score is almost
+                  nothing.
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step-n">2</span>
+              <div>
+                <h3>The student sends it for review</h3>
+                <p class="small muted mb-0">
+                  A request is created and the claim moves to pending. The claim
+                  and its evidence are then locked, because changing what is
+                  under review while it is being reviewed would make the decision
+                  meaningless.
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step-n">3</span>
+              <div>
+                <h3>It appears only in the right queue</h3>
+                <p class="small muted mb-0">
+                  Reviewers hold scopes for named categories. A cybersecurity
+                  claim reaches reviewers assigned to cybersecurity, and nobody
+                  else. A verifier with no scope sees nothing at all, which is
+                  the safe default.
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step-n">4</span>
+              <div>
+                <h3>The reviewer grades each piece of evidence</h3>
+                <p class="small muted mb-0">
+                  Not a single approve button: a tier per document. An approval
+                  is refused outright unless at least one piece reaches a
+                  verified tier, so a verified skill always rests on something
+                  the reviewer actually accepted as proof.
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step-n">5</span>
+              <div>
+                <h3>The decision is recorded permanently</h3>
+                <p class="small muted mb-0">
+                  Who decided, when, what they decided, why, and the highest
+                  tier granted. These rows are never updated or deleted, so a
+                  verified claim can always be traced back to a person.
+                </p>
+              </div>
+            </div>
+
+            <div class="step">
+              <span class="step-n">6</span>
+              <div>
+                <h3>Reputation follows automatically</h3>
+                <p class="small muted mb-0">
+                  Scores are computed from the database whenever they are read,
+                  so there is no stored number that can drift or be tampered
+                  with. <a th:href="@{/scoring}">The model is published in
+                  full</a>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Tiers -->
+      <div class="section">
+        <h2 class="mb-2">The four evidence tiers</h2>
+        <p class="muted mb-4" style="max-width: 70ch">
+          This table is the heart of the product. Only a reviewer can move a
+          piece of evidence up it.
+        </p>
+
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Tier</th>
+                <th>What it means</th>
+                <th class="num">Weight</th>
+                <th>Counts as proof?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="t : ${tiers}">
+                <td class="strong" th:text="${t.label}">Tier</td>
+                <td class="small muted" th:text="${t.hint}">hint</td>
+                <td class="num strong" th:text="${#numbers.formatDecimal(t.weight, 1, 2)}">0.00</td>
+                <td>
+                  <span class="badge" th:classappend="${t.verified} ? 'badge-verified' : 'badge-neutral'">
+                    <th:block th:replace="~{fragments/icons :: icon(${t.verified ? 'check' : 'x'})}"></th:block>
+                    <span th:text="${t.verified} ? 'Yes' : 'No'">No</span>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===================================== What is enforced -->
+      <div class="section">
+        <h2 class="mb-2">What is enforced, not just intended</h2>
+        <p class="muted mb-4" style="max-width: 70ch">
+          Any platform can promise that students cannot verify themselves. These
+          are the specific mechanisms behind that promise here.
+        </p>
+
+        <div class="grid grid-2">
+          <div class="card card-pad">
+            <h3 class="mb-2">There is no setter to bind to</h3>
+            <p class="small muted mb-0">
+              The skill and achievement records expose no method named
+              <code>setStatus</code>. Request data binding matches on property
+              name, so no HTTP parameter can reach a verification status, however
+              the request is crafted.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-2">One code path writes a status</h3>
+            <p class="small muted mb-0">
+              Every transition goes through a single verification service.
+              Nothing else in the application holds a reference that would let it
+              write one.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-2">Nobody reviews their own work</h3>
+            <p class="small muted mb-0">
+              Checked by portfolio identity and by email address, so a verifier
+              who also has a student profile is blocked from their own
+              submissions. The check runs on the review page and again on the
+              decision.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-2">Registration cannot elevate</h3>
+            <p class="small muted mb-0">
+              The sign-up path has no role parameter and the service hard codes
+              student. Verifier and administrator rights come from an
+              administrator, and the change is written to the audit log.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-2">Private evidence stays private</h3>
+            <p class="small muted mb-0">
+              Uploaded documents are stored outside the web-servable directories
+              and reached only through an endpoint that checks the requester is
+              the owner or a reviewer. A public profile says a document exists
+              without exposing it.
+            </p>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-2">Uploads are checked, not trusted</h3>
+            <p class="small muted mb-0">
+              Type, extension and size are validated, and the leading bytes are
+              inspected, so renaming a script to .pdf does not get it through.
+              The stored filename is generated, never taken from the browser.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Categories -->
+      <div class="section">
+        <h2 class="mb-2">The skill catalogue</h2>
+        <p class="muted mb-4" style="max-width: 70ch">
+          A fixed set, so a student cannot invent a category to dodge review and
+          every reviewer scope maps onto something the application knows about.
+        </p>
+
+        <div class="grid-halves">
+          <div class="card card-pad">
+            <h3 class="mb-3">Technical</h3>
+            <div class="chip-row">
+              <span class="chip" th:each="c : ${technical}" th:text="${c.label}">Category</span>
+            </div>
+          </div>
+          <div class="card card-pad">
+            <h3 class="mb-3">Non-technical</h3>
+            <div class="chip-row">
+              <span class="chip" th:each="c : ${nonTechnical}" th:text="${c.label}">Category</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== CTA -->
+      <div class="section">
+        <div class="card card-pad center">
+          <h2 class="mb-3">Ready to build a profile that holds up?</h2>
+          <p class="muted mb-5" style="max-width: 56ch; margin-inline: auto">
+            Add your work, attach the evidence, and let a reviewer confirm it.
+          </p>
+          <div class="btn-row" style="justify-content: center">
+            <a th:href="@{/register}" class="btn btn-primary btn-lg">Create your profile</a>
+            <a th:href="@{/scoring}" class="btn btn-lg">Read the scoring model</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

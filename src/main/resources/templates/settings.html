@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Settings')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('settings')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Settings')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Settings</h1>
+          <p class="muted mb-0">Your account.</p>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <div class="col" style="gap: var(--s4)">
+
+          <!-- ============================= Password -->
+          <div class="card">
+            <div class="card-head"><h3>Change password</h3></div>
+            <div class="card-body">
+              <form th:action="@{/settings/password}" method="post">
+                <div class="field">
+                  <label class="label" for="currentPassword">Current password</label>
+                  <input class="input" type="password" id="currentPassword"
+                         name="currentPassword" required autocomplete="current-password"/>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="label" for="newPassword">New password</label>
+                    <input class="input" type="password" id="newPassword" name="newPassword"
+                           required autocomplete="new-password"
+                           th:attr="minlength=${minPasswordLength}"/>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="confirmPassword">Confirm new password</label>
+                    <input class="input" type="password" id="confirmPassword"
+                           name="confirmPassword" required autocomplete="new-password"
+                           th:attr="minlength=${minPasswordLength}"/>
+                  </div>
+                </div>
+                <div class="hint mb-4">
+                  At least <span th:text="${minPasswordLength}">8</span> characters.
+                  Stored as a BCrypt hash.
+                </div>
+                <button type="submit" class="btn btn-primary">Change password</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ============================= What your role can do -->
+          <div class="card">
+            <div class="card-head"><h3>What this account can do</h3></div>
+            <div class="card-body">
+              <div class="facts mb-4">
+                <div>
+                  <dt>Role</dt>
+                  <dd>
+                    <span class="badge badge-accent" th:text="${account.role.label}">Role</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <span class="badge"
+                          th:classappend="${account.isActive()} ? 'badge-verified' : 'badge-rejected'"
+                          th:text="${account.status.label}">Active</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd class="small" th:text="${account.email}">email</dd>
+                </div>
+                <div>
+                  <dt>Created</dt>
+                  <dd class="small"
+                      th:text="${#temporals.format(account.createdAt, 'd MMM yyyy')}">date</dd>
+                </div>
+              </div>
+
+              <!-- States plainly that a student cannot elevate themselves. -->
+              <div class="note">
+                <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+                <span>
+                  You cannot change your own role. Verifier and administrator
+                  rights are granted by an administrator, and every change is
+                  written to the audit log with who made it and when.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================= Review scope -->
+          <div class="card" th:if="${isReviewer}">
+            <div class="card-head"><h3>Your review scope</h3></div>
+            <div class="card-body">
+              <div class="chip-row" th:if="${!scopes.isEmpty()}">
+                <span class="chip" th:each="c : ${scopes}" th:text="${c.label}">Category</span>
+              </div>
+              <p class="small dim mb-0" th:if="${scopes.isEmpty()}">
+                You have no categories assigned, so your review queue is empty.
+                An administrator grants these.
+              </p>
+              <p class="tiny dim mt-3 mb-0" th:if="${isAdmin}">
+                Administrators can review every category.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================= Side -->
+        <div class="col" style="gap: var(--s4)">
+          <div class="card card-pad" th:if="${isStudent}">
+            <div class="stat-label mb-3">Your public profile</div>
+            <p class="small muted mb-3">
+              Anyone with the link can read your profile, including people who
+              are not signed in.
+            </p>
+            <code class="small" th:text="'/p/' + ${myStudent.slug}">/p/you</code>
+            <a th:href="@{'/p/' + ${myStudent.slug}}" class="btn btn-sm btn-block mt-4"
+               target="_blank" rel="noopener">Open it</a>
+            <a th:href="@{/profile}" class="btn btn-sm btn-block mt-2">Edit profile</a>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Privacy</div>
+            <ul class="small muted" style="padding-left: 18px; margin: 0">
+              <li class="mb-2">
+                Uploaded evidence documents are never public. Only you and
+                reviewers can open them.
+              </li>
+              <li class="mb-2">
+                Rejection reasons and reviewer notes are visible to you and to
+                reviewers, not on your profile.
+              </li>
+              <li>
+                Your email address is not shown on your public profile.
+              </li>
+            </ul>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Sign out</div>
+            <form th:action="@{/logout}" method="post">
+              <button type="submit" class="btn btn-block">
+                <th:block th:replace="~{fragments/icons :: icon('logout')}"></th:block>
+                Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

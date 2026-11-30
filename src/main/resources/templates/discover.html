@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Discover students')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Discover works signed in and signed out, so the shell is chosen from the
+     session rather than fixed. Either way the content is identical, because a
+     public profile is public. -->
+<div th:class="${signedIn} ? 'app-shell' : 'public-shell'">
+
+  <aside th:if="${signedIn}" th:replace="~{fragments/sidebar :: sidebar('discover')}"></aside>
+  <header th:unless="${signedIn}" th:replace="~{fragments/public :: header}"></header>
+
+  <div th:class="${signedIn} ? 'app-main' : 'public-main'">
+    <header th:if="${signedIn}" th:replace="~{fragments/topbar :: topbar('Discover')}"></header>
+
+    <main th:class="${signedIn} ? 'app-content' : 'wrap'" id="main"
+          th:style="${signedIn} ? '' : 'padding-top: var(--s6); padding-bottom: var(--s8)'">
+
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Discover students</h1>
+          <p class="muted mb-0">
+            Search by name, college or skill. Ranked by reputation earned from
+            verified work.
+          </p>
+        </div>
+      </div>
+
+      <!-- Filters, in one row above the results. -->
+      <form th:action="@{/discover}" method="get" class="filter-bar">
+        <div class="field" style="flex: 2 1 260px">
+          <label class="label" for="q">Search</label>
+          <input class="input" type="search" id="q" name="q" th:value="${q}"
+                 placeholder="Name, college or skill"/>
+        </div>
+
+        <div class="field">
+          <label class="label" for="college">College</label>
+          <select class="select" id="college" name="college">
+            <option value="">Any college</option>
+            <option th:each="c : ${colleges}" th:value="${c}" th:text="${c}"
+                    th:selected="${c == selectedCollege}">College</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="department">Department</label>
+          <select class="select" id="department" name="department">
+            <option value="">Any department</option>
+            <option th:each="d : ${departments}" th:value="${d}" th:text="${d}"
+                    th:selected="${d == selectedDepartment}">Department</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="category">Skill category</label>
+          <select class="select" id="category" name="category">
+            <option value="">Any category</option>
+            <optgroup label="Technical">
+              <option th:each="c : ${technical}" th:value="${c}" th:text="${c.label}"
+                      th:selected="${c == selectedCategory}">Cat</option>
+            </optgroup>
+            <optgroup label="Non-technical">
+              <option th:each="c : ${nonTechnical}" th:value="${c}" th:text="${c.label}"
+                      th:selected="${c == selectedCategory}">Cat</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="field" style="flex: 0 0 auto">
+          <label class="label">Filter</label>
+          <label class="check">
+            <input type="checkbox" name="verifiedOnly" value="true"
+                   th:checked="${verifiedOnly}"/>
+            <span>Verified only</span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">
+            <th:block th:replace="~{fragments/icons :: icon('search')}"></th:block>
+            Search
+          </button>
+          <a th:href="@{/discover}" class="btn btn-ghost">Clear</a>
+        </div>
+      </form>
+
+      <div class="section-head">
+        <h2>Results</h2>
+        <span class="section-note" th:text="${cards.size()} + ' student(s)'">0</span>
+      </div>
+
+      <div class="card" th:if="${cards.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('search', 'No students matched',
+            'Try a broader search, or clear the filters.')}"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-3" th:unless="${cards.isEmpty()}">
+        <div class="card" th:each="c : ${cards}">
+          <div class="card-body">
+            <div class="row mb-4">
+              <th:block th:replace="~{fragments/bits :: avatar(${c.student}, '')}"></th:block>
+              <div class="truncate">
+                <a class="strong" th:href="@{'/p/' + ${c.student.slug}}"
+                   th:text="${c.student.name}">Name</a>
+                <div class="tiny dim truncate" th:text="${c.student.college}">College</div>
+              </div>
+            </div>
+
+            <p class="small muted truncate mb-4" th:if="${c.student.bio != null}"
+               th:text="${c.student.bio}">Bio</p>
+
+            <div class="row row-wrap" style="gap: var(--s4)">
+              <div>
+                <div class="strong" th:text="${c.reputation}">0</div>
+                <div class="tiny dim">reputation</div>
+              </div>
+              <div>
+                <div class="strong" th:text="${c.verifiedSkills}">0</div>
+                <div class="tiny dim">verified skills</div>
+              </div>
+              <div>
+                <div class="strong" th:text="${c.verifiedAchievements}">0</div>
+                <div class="tiny dim">verified items</div>
+              </div>
+            </div>
+
+            <div class="chip-row mt-4" th:if="${c.topDomain != null}">
+              <span class="chip" th:text="'Strongest: ' + ${c.topDomain}">Domain</span>
+            </div>
+            <div class="tiny dim mt-4" th:if="${c.reputation == 0}">
+              Nothing verified yet
+            </div>
+          </div>
+          <div class="card-foot">
+            <a th:href="@{'/p/' + ${c.student.slug}}">
+              Open profile
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer th:unless="${signedIn}" th:replace="~{fragments/public :: footer}"></footer>
+  </div>
+</div>
+</body>
+</html>

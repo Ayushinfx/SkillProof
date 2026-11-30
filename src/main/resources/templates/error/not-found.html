@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Not found')}"></head>
+<body>
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main">
+    <div class="wrap wrap-narrow" style="padding-top: var(--s8); padding-bottom: var(--s8)">
+      <div class="card card-pad center">
+        <span class="empty-icon">
+          <th:block th:replace="~{fragments/icons :: icon('search')}"></th:block>
+        </span>
+        <h1 class="mb-3">We could not find that</h1>
+        <p class="lede mb-5" th:text="${reason} ?: 'That page or record does not exist.'">
+          That page or record does not exist.
+        </p>
+        <div class="btn-row" style="justify-content: center">
+          <a th:href="@{/discover}" class="btn btn-primary">Discover students</a>
+          <a th:href="@{/}" class="btn">Home</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

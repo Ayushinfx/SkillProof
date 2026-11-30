@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Administration')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('admin')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Administration')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Platform overview</h1>
+          <p class="muted mb-0">
+            Every figure here is counted from the database when the page loads.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===================================== Headline counts -->
+      <div class="grid grid-4 mb-5">
+        <div class="stat">
+          <div class="stat-label">Accounts</div>
+          <div class="stat-value" th:text="${stats.accounts}">0</div>
+          <div class="stat-note">
+            <span th:text="${stats.studentAccounts}">0</span> students,
+            <span th:text="${stats.verifierAccounts}">0</span> verifiers,
+            <span th:text="${stats.adminAccounts}">0</span> administrators
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Verified skills</div>
+          <div class="stat-value" th:text="${stats.verifiedSkills}">0</div>
+          <div class="stat-note">
+            of <span th:text="${stats.skills}">0</span> claimed
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Open reviews</div>
+          <div class="stat-value" th:text="${stats.openRequests}">0</div>
+          <div class="stat-note">
+            <span th:text="${stats.decisions}">0</span> closed, throughput
+            <span th:text="${stats.reviewThroughput()} + '%'">0%</span>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Open reports</div>
+          <div class="stat-value" th:text="${stats.openReports}">0</div>
+          <div class="stat-note">
+            <a th:href="@{/admin/reports}" th:if="${stats.openReports > 0}">Review them</a>
+            <span th:if="${stats.openReports == 0}">Nothing flagged</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-4 mb-5">
+        <div class="stat">
+          <div class="stat-label">Portfolio items</div>
+          <div class="stat-value" th:text="${stats.verifiedAchievements}">0</div>
+          <div class="stat-note">verified of <span th:text="${stats.achievements}">0</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Evidence filed</div>
+          <div class="stat-value" th:text="${stats.evidence}">0</div>
+          <div class="stat-note">
+            <span th:text="${stats.evidenceWithFiles}">0</span> with uploaded documents
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Endorsements</div>
+          <div class="stat-value" th:text="${stats.endorsements}">0</div>
+          <div class="stat-note">Capped contribution to any score</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Suspended accounts</div>
+          <div class="stat-value" th:text="${stats.suspendedAccounts}">0</div>
+          <div class="stat-note">Cannot sign in</div>
+        </div>
+      </div>
+
+      <div class="grid-halves mb-5">
+        <!-- Magnitude by category: one hue. -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Verified skills by category</h3>
+          </div>
+          <div class="card-body">
+            <div class="bars" th:if="${!stats.categoryDistribution.isEmpty()}">
+              <th:block th:each="s : ${stats.categoryDistribution}">
+                <div th:replace="~{fragments/bits :: bar(${s.label}, ${s.value}, ${s.percent()})}"></div>
+              </th:block>
+            </div>
+            <div th:if="${stats.categoryDistribution.isEmpty()}"
+                 th:replace="~{fragments/bits :: empty('chart', 'Nothing verified yet',
+                   'This chart fills itself as reviewers approve work.')}"></div>
+          </div>
+        </div>
+
+        <!-- Open queue -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Open reviews, all categories</h3>
+            <span class="right tiny dim" th:text="${openRequests.size()} + ' waiting'">0</span>
+          </div>
+          <div class="card-body" th:if="${openRequests.isEmpty()}">
+            <div th:replace="~{fragments/bits :: empty('check', 'Queue is clear',
+              'Nothing is waiting for review anywhere on the platform.')}"></div>
+          </div>
+          <div th:unless="${openRequests.isEmpty()}">
+            <table class="data">
+              <thead>
+                <tr><th>Submission</th><th>Student</th><th>Category</th><th>Waiting</th></tr>
+              </thead>
+              <tbody>
+                <tr th:each="r : ${openRequests}">
+                  <td>
+                    <span class="small strong" th:text="${r.subjectTitle()}">Title</span>
+                    <div class="tiny dim" th:text="${r.subjectType.label}">Type</div>
+                  </td>
+                  <td class="small" th:text="${r.student.name}">Student</td>
+                  <td class="small dim" th:text="${r.category.label}">Category</td>
+                  <td class="tiny dim tight"
+                      th:text="${#temporals.format(r.submittedAt, 'd MMM')}">date</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Reports -->
+      <div class="section" th:if="${!openReports.isEmpty()}">
+        <div class="section-head">
+          <h2>Reported profiles</h2>
+          <a class="right small" th:href="@{/admin/reports}">Handle reports</a>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Profile</th><th>Reported by</th><th>Reason</th><th>Raised</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="r : ${openReports}">
+                <td><th:block th:replace="~{fragments/bits :: who(${r.subject})}"></th:block></td>
+                <td class="small" th:text="${r.reporter.resolveName()}">Reporter</td>
+                <td class="small muted" style="max-width: 360px" th:text="${r.reason}">Reason</td>
+                <td class="tiny dim tight"
+                    th:text="${#temporals.format(r.createdAt, 'd MMM')}">date</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===================================== Recent decisions -->
+      <div class="section">
+        <div class="section-head">
+          <h2>Recent verification decisions</h2>
+          <span class="section-note">
+            Append-only, across the whole platform
+          </span>
+        </div>
+
+        <div class="card" th:if="${recentDecisions.isEmpty()}">
+          <div class="card-body">
+            <div th:replace="~{fragments/bits :: empty('file', 'No decisions yet',
+              'Decisions appear here as reviewers make them.')}"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap" th:unless="${recentDecisions.isEmpty()}">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Submission</th>
+                <th>Student</th>
+                <th>Reviewer</th>
+                <th>Decision</th>
+                <th>Tier</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="d : ${recentDecisions}">
+                <td>
+                  <span class="small strong" th:text="${d.request.subjectTitle()}">Title</span>
+                  <div class="tiny dim" th:text="${d.request.category.label}">Category</div>
+                </td>
+                <td class="small" th:text="${d.request.student.name}">Student</td>
+                <td class="small">
+                  <span th:text="${d.reviewerName}">Reviewer</span>
+                  <div class="tiny dim" th:text="${d.reviewerRole.label}">Role</div>
+                </td>
+                <td>
+                  <span class="badge"
+                        th:classappend="${d.decision.name() == 'APPROVED' ? 'badge-verified'
+                                        : (d.decision.name() == 'REJECTED' ? 'badge-rejected' : 'badge-pending')}"
+                        th:text="${d.decision.label}">Decision</span>
+                </td>
+                <td class="small dim"
+                    th:text="${d.tierGranted != null ? d.tierGranted.label : '—'}">tier</td>
+                <td class="tiny dim tight"
+                    th:text="${#temporals.format(d.decidedAt, 'd MMM, HH:mm')}">when</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="tiny dim mt-3">
+          The thirty most recent. The complete trail, including role changes and
+          suspensions, is in the <a th:href="@{/admin/audit}">audit log</a>.
+        </p>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

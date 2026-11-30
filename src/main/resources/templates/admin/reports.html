@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Reports')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('admin-reports')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Reports')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Reported profiles</h1>
+          <p class="muted mb-0">
+            Raised by signed-in users against specific claims.
+          </p>
+        </div>
+      </div>
+
+      <div class="card" th:if="${reports.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('flag', 'Nothing reported',
+            'Reports appear here when a user flags a profile. Each one names the
+             person who raised it.')}"></div>
+        </div>
+      </div>
+
+      <div class="col" style="gap: var(--s4)" th:unless="${reports.isEmpty()}">
+        <div class="card" th:each="r : ${reports}">
+          <div class="card-head">
+            <div class="truncate">
+              <h3>Report against <span th:text="${r.subject.name}">Name</span></h3>
+              <div class="tiny dim">
+                raised by <span th:text="${r.reporter.resolveName()}">Reporter</span>
+                on <span th:text="${#temporals.format(r.createdAt, 'd MMM yyyy, HH:mm')}">date</span>
+              </div>
+            </div>
+            <span class="right">
+              <span class="badge badge-pending" th:text="${r.state.label}">Open</span>
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="inset mb-4">
+              <div class="tiny dim mb-2">Reason given</div>
+              <p class="small mb-0" th:text="${r.reason}">Reason</p>
+            </div>
+
+            <div class="btn-row mb-5">
+              <a th:href="@{'/p/' + ${r.subject.slug}}" class="btn btn-sm"
+                 target="_blank" rel="noopener">
+                <th:block th:replace="~{fragments/icons :: icon('globe')}"></th:block>
+                Open the profile
+              </a>
+              <a th:href="@{/admin/accounts(q=${r.subject.email})}" class="btn btn-sm">
+                <th:block th:replace="~{fragments/icons :: icon('users')}"></th:block>
+                Find the account
+              </a>
+            </div>
+
+            <form th:action="@{'/admin/reports/' + ${r.id} + '/resolve'}" method="post">
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" th:for="'outcome-' + ${r.id}">Outcome</label>
+                  <select class="select" th:id="'outcome-' + ${r.id}" name="outcome" required>
+                    <option value="DISMISSED">Dismissed — no problem found</option>
+                    <option value="ACTIONED">Actioned — I have taken action</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="label" th:for="'res-' + ${r.id}">What did you do?</label>
+                  <input class="input" type="text" th:id="'res-' + ${r.id}" name="resolution"
+                         maxlength="600"
+                         placeholder="Checked the repository, the commits are theirs"/>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Close report</button>
+              <div class="hint">
+                Recorded in the audit log against your account.
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="note mt-5">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          Closing a report does not by itself change anything on the profile. If
+          a claim needs removing, suspend the account or ask the reviewer who
+          approved the work to look at it again.
+        </span>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Notifications')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Notifications')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Notifications</h1>
+          <p class="muted mb-0">
+            Review outcomes and endorsements. In-app only, no email.
+          </p>
+        </div>
+        <div class="page-head-actions" th:if="${unseenCount > 0}">
+          <form th:action="@{/notifications/seen}" method="post">
+            <button type="submit" class="btn">Mark all as read</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card" th:if="${notifications.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('bell', 'Nothing yet',
+            'You will hear from us when a review closes or somebody endorses one
+             of your skills.')}"></div>
+        </div>
+      </div>
+
+      <div class="card" th:unless="${notifications.isEmpty()}">
+        <div class="card-body">
+          <div class="col" style="gap: var(--s3)">
+            <div th:each="n : ${notifications}" class="panel"
+                 th:style="${n.seen} ? '' : 'border-left: 3px solid var(--accent)'">
+              <div class="row row-top row-wrap">
+                <span class="badge"
+                      th:classappend="${n.tone == 'verified' ? 'badge-verified'
+                                      : (n.tone == 'rejected' ? 'badge-rejected'
+                                      : (n.tone == 'pending' ? 'badge-pending' : 'badge-neutral'))}">
+                  <th:block th:replace="~{fragments/icons :: icon(
+                      ${n.tone == 'verified' ? 'shield-check'
+                      : (n.tone == 'rejected' ? 'x'
+                      : (n.tone == 'pending' ? 'clock' : 'info'))})}"></th:block>
+                  <span th:text="${n.seen} ? 'Read' : 'New'">New</span>
+                </span>
+
+                <span style="flex: 1 1 260px; min-width: 0">
+                  <span class="small" th:text="${n.message}">Message</span>
+                  <div class="tiny dim mt-1"
+                       th:text="${#temporals.format(n.createdAt, 'd MMM yyyy, HH:mm')}">when</div>
+                </span>
+
+                <a th:if="${n.link != null}" th:href="${n.link}" class="btn btn-sm right">
+                  Open
+                  <th:block th:replace="~{fragments/icons :: icon('arrow-right')}"></th:block>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot">
+          The twenty most recent are shown.
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

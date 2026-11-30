@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('My profile')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('profile')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('My profile')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>My profile</h1>
+          <p class="muted mb-0">
+            This is what a recruiter sees. Verification status is not editable
+            from here, or anywhere else in your account.
+          </p>
+        </div>
+        <div class="page-head-actions">
+          <a th:href="@{'/p/' + ${student.slug}}" class="btn" target="_blank" rel="noopener">
+            <th:block th:replace="~{fragments/icons :: icon('globe')}"></th:block>
+            View as a visitor
+          </a>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <div class="col" style="gap: var(--s4)">
+
+          <!-- ============================= Details -->
+          <div class="card">
+            <div class="card-head"><h3>Details</h3></div>
+            <div class="card-body">
+              <form th:action="@{/profile}" method="post">
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="label" for="name">Full name</label>
+                    <input class="input" type="text" id="name" name="name" required
+                           maxlength="120" th:value="${student.name}"/>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="college">College or university</label>
+                    <input class="input" type="text" id="college" name="college" required
+                           maxlength="160" th:value="${student.college}"/>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="label" for="department">Department or branch</label>
+                    <input class="input" type="text" id="department" name="department"
+                           maxlength="120" th:value="${student.department}"
+                           placeholder="Computer Science"/>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="yearOfStudy">Year or semester</label>
+                    <input class="input" type="text" id="yearOfStudy" name="yearOfStudy"
+                           maxlength="60" th:value="${student.yearOfStudy}"
+                           placeholder="Third year"/>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="bio">Short biography</label>
+                  <textarea class="textarea" id="bio" name="bio" maxlength="600"
+                            th:text="${student.bio}"
+                            placeholder="Two or three sentences about what you work on and how you work."></textarea>
+                  <div class="hint">Up to 600 characters.</div>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="interests">Areas of interest</label>
+                  <input class="input" type="text" id="interests" name="interests"
+                         maxlength="300" th:value="${student.interests}"
+                         placeholder="Distributed systems, Databases, Open source"/>
+                  <div class="hint">Comma separated. Shown as chips on your profile.</div>
+                </div>
+
+                <hr/>
+
+                <div class="field">
+                  <label class="label" for="photoUrl">Profile photograph</label>
+                  <input class="input" type="url" id="photoUrl" name="photoUrl"
+                         th:value="${student.photoUrl}" placeholder="https://..."/>
+                  <div class="hint">
+                    A link to an image. Leave empty and your initials are used instead.
+                  </div>
+                </div>
+
+                <div class="field-row-3 grid">
+                  <div class="field">
+                    <label class="label" for="githubUrl">GitHub</label>
+                    <input class="input" type="url" id="githubUrl" name="githubUrl"
+                           th:value="${student.githubUrl}" placeholder="https://github.com/you"/>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="linkedinUrl">LinkedIn</label>
+                    <input class="input" type="url" id="linkedinUrl" name="linkedinUrl"
+                           th:value="${student.linkedinUrl}"
+                           placeholder="https://www.linkedin.com/in/you"/>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="websiteUrl">Website</label>
+                    <input class="input" type="url" id="websiteUrl" name="websiteUrl"
+                           th:value="${student.websiteUrl}" placeholder="https://..."/>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save profile</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ============================= Public address -->
+          <div class="card">
+            <div class="card-head"><h3>Public address</h3></div>
+            <div class="card-body">
+              <p class="small muted mb-4">
+                Your profile is permanently reachable at this address. Changing
+                your name does not change it, so a link you have already put on
+                a resume keeps working.
+              </p>
+
+              <form th:action="@{/profile/address}" method="post" class="inline-form">
+                <div class="field" style="flex: 1 1 240px">
+                  <label class="label" for="slug">skillproof.app/p/</label>
+                  <input class="input" type="text" id="slug" name="slug" required
+                         maxlength="60" th:value="${student.slug}"
+                         pattern="[a-zA-Z0-9-]+"/>
+                </div>
+                <button type="submit" class="btn">Change address</button>
+              </form>
+
+              <div class="hint mt-2">
+                Letters, numbers and hyphens. If it is taken, you will be told.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================= Completeness -->
+        <div class="col" style="gap: var(--s4)">
+          <div class="card card-pad">
+            <div class="stat-label">Profile completeness</div>
+            <div class="meter-row mt-2 mb-3">
+              <span class="meter" th:classappend="${completeness >= 80 ? 'meter-ok' : ''}">
+                <span th:style="'width:' + ${completeness} + '%'"></span>
+              </span>
+              <span class="meter-value" th:text="${completeness} + '%'">0%</span>
+            </div>
+            <p class="small muted mb-0" th:text="${completenessHint}">Next step.</p>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">What is public</div>
+            <div class="col small" style="gap: var(--s2)">
+              <div class="row" style="gap: 7px">
+                <span class="badge badge-verified">
+                  <th:block th:replace="~{fragments/icons :: icon('check')}"></th:block>
+                  Public
+                </span>
+                <span class="muted">Name, college, department, biography, interests</span>
+              </div>
+              <div class="row" style="gap: 7px">
+                <span class="badge badge-verified">
+                  <th:block th:replace="~{fragments/icons :: icon('check')}"></th:block>
+                  Public
+                </span>
+                <span class="muted">Skills and their status, portfolio, endorsements, score</span>
+              </div>
+              <div class="row" style="gap: 7px">
+                <span class="badge badge-neutral">
+                  <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+                  Private
+                </span>
+                <span class="muted">
+                  Uploaded documents. Only you and reviewers can open them.
+                </span>
+              </div>
+              <div class="row" style="gap: 7px">
+                <span class="badge badge-neutral">
+                  <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+                  Private
+                </span>
+                <span class="muted">
+                  Rejection reasons and reviewer notes. Yours to read, nobody elses.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="stat-label mb-3">Account</div>
+            <div class="facts">
+              <div>
+                <dt>Email</dt>
+                <dd class="small truncate" th:text="${student.email}">email</dd>
+              </div>
+              <div>
+                <dt>Joined</dt>
+                <dd class="small"
+                    th:text="${#temporals.format(student.createdAt, 'd MMM yyyy')}">date</dd>
+              </div>
+            </div>
+            <a th:href="@{/settings}" class="btn btn-sm btn-block mt-4">Account settings</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

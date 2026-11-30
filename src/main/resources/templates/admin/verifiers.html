@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Verifiers')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('admin-verifiers')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Verifiers')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Verifiers and their scopes</h1>
+          <p class="muted mb-0">
+            Review authority is granted per category, and never comes
+            automatically with the role.
+          </p>
+        </div>
+      </div>
+
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        <span>
+          A verifier with no scope sees an empty queue and can decide nothing.
+          That is the safe default on purpose: authority has to be given
+          deliberately, for a named category, and the grant is recorded in the
+          audit log with who granted it.
+        </span>
+      </div>
+
+      <div class="card" th:if="${verifiers.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('shield', 'No verifier accounts',
+            'Promote an account to verifier from the Accounts page, then grant it
+             a review scope here.')}"></div>
+          <div class="center">
+            <a th:href="@{/admin/accounts}" class="btn btn-primary">Go to accounts</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col" style="gap: var(--s4)" th:unless="${verifiers.isEmpty()}">
+        <div class="card" th:each="v : ${verifiers}">
+          <div class="card-head">
+            <div class="truncate">
+              <h3 class="truncate" th:text="${v.resolveName()}">Name</h3>
+              <div class="tiny dim" th:text="${v.email}">email</div>
+            </div>
+            <span class="right">
+              <span class="badge"
+                    th:classappend="${v.isActive()} ? 'badge-verified' : 'badge-rejected'"
+                    th:text="${v.status.label}">Active</span>
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="small strong mb-3">
+              Currently authorised for
+              <span th:text="${scopes[v.id].size()}">0</span> categor(ies)
+            </div>
+
+            <!-- Current scopes, each revocable -->
+            <div class="chip-row mb-5" th:if="${!scopes[v.id].isEmpty()}">
+              <form th:each="c : ${scopes[v.id]}"
+                    th:action="@{'/admin/verifiers/' + ${v.id} + '/scope/revoke'}"
+                    method="post" style="display: inline">
+                <input type="hidden" name="category" th:value="${c}"/>
+                <button type="submit" class="chip" style="cursor: pointer; border-style: dashed"
+                        th:title="'Revoke ' + ${c.label}">
+                  <span th:text="${c.label}">Category</span>
+                  <th:block th:replace="~{fragments/icons :: icon('x')}"></th:block>
+                </button>
+              </form>
+            </div>
+
+            <p class="small dim mb-5" th:if="${scopes[v.id].isEmpty()}">
+              No scope assigned, so this verifier cannot review anything yet.
+            </p>
+
+            <!-- Grant a scope -->
+            <form th:action="@{'/admin/verifiers/' + ${v.id} + '/scope'}" method="post"
+                  class="inline-form">
+              <div class="field" style="flex: 1 1 280px">
+                <label class="label" th:for="'grant-' + ${v.id}">Grant a category</label>
+                <select class="select" th:id="'grant-' + ${v.id}" name="category" required>
+                  <optgroup label="Technical">
+                    <option th:each="c : ${technical}" th:value="${c}" th:text="${c.label}">Cat</option>
+                  </optgroup>
+                  <optgroup label="Non-technical">
+                    <option th:each="c : ${nonTechnical}" th:value="${c}" th:text="${c.label}">Cat</option>
+                  </optgroup>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <th:block th:replace="~{fragments/icons :: icon('plus')}"></th:block>
+                Grant
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <p class="tiny dim mt-4">
+        Changing an account away from the verifier role removes all of its
+        scopes, so stale authority cannot survive a demotion.
+      </p>
+    </main>
+  </div>
+</div>
+</body>
+</html>

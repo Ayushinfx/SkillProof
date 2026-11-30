@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Audit log')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('admin-audit')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Audit log')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Audit log</h1>
+          <p class="muted mb-0">
+            Security relevant actions, newest first. Append-only.
+          </p>
+        </div>
+      </div>
+
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        <span>
+          Nothing in the application updates or deletes a row in this table,
+          which is the property that makes it worth reading. It records
+          verification submissions and decisions, role changes, suspensions,
+          scope grants and revocations, report outcomes and account creation.
+        </span>
+      </div>
+
+      <div class="card" th:if="${entries.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('file', 'Nothing logged yet',
+            'Entries are written as people act on the platform.')}"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" th:unless="${entries.isEmpty()}">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Who acted</th>
+              <th>Action</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="e : ${entries}">
+              <td class="tiny dim tight"
+                  th:text="${#temporals.format(e.occurredAt, 'd MMM yyyy, HH:mm:ss')}">when</td>
+              <td class="small mono truncate" style="max-width: 220px" th:text="${e.actor}">actor</td>
+              <td>
+                <span class="badge"
+                      th:classappend="${e.action == 'VERIFICATION_DECIDED' ? 'badge-verified'
+                                      : (e.action == 'ACCOUNT_SUSPENDED' ? 'badge-rejected'
+                                      : (e.action == 'VERIFICATION_SUBMITTED' ? 'badge-pending'
+                                      : 'badge-neutral'))}"
+                      th:text="${#strings.replace(e.action, '_', ' ')}">ACTION</span>
+              </td>
+              <td class="small muted" th:text="${e.detail}">detail</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tiny dim mt-4">
+        The hundred most recent entries are shown.
+      </p>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('The scoring model')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!--
+  The published scoring model.
+
+  Every number on this page is read from the live ScoringProperties bean, the
+  same object the engine uses. There are no literals here, so the published
+  explanation cannot drift away from the behaviour. Changing a value in
+  application.properties changes both at once.
+-->
+<div class="public-shell">
+  <header th:replace="~{fragments/public :: header}"></header>
+
+  <main class="public-main" id="main">
+    <div class="wrap" style="padding-top: var(--s7); padding-bottom: var(--s8)">
+
+      <div class="wrap-narrow" style="padding: 0; margin: 0 0 var(--s6)">
+        <span class="eyebrow">Transparency</span>
+        <h1 class="mt-3 mb-4">How a reputation score is calculated</h1>
+        <p class="lede">
+          The whole model is here. Every number on this page is read from the
+          same configuration the engine uses, so this explanation cannot fall
+          out of step with the behaviour.
+        </p>
+        <p class="muted">
+          Rules version <strong th:text="${config.rulesVersion}">2.0</strong>.
+        </p>
+      </div>
+
+      <!-- ===================================== The rules that never bend -->
+      <div class="card mb-6">
+        <div class="card-head"><h3>Four rules that hold without exception</h3></div>
+        <div class="card-body">
+          <div class="grid grid-2">
+            <div class="panel">
+              <h4 class="mb-2">An unverified claim earns nothing</h4>
+              <p class="small muted mb-0">
+                Not a reduced amount. Zero. A skill or portfolio item that has
+                not been approved by a reviewer contributes nothing at all.
+              </p>
+            </div>
+            <div class="panel">
+              <h4 class="mb-2">Nothing is counted twice</h4>
+              <p class="small muted mb-0">
+                A portfolio item earns points once, under its own type. The same
+                link cannot be filed twice against one skill, and the same
+                person cannot endorse one skill twice.
+              </p>
+            </div>
+            <div class="panel">
+              <h4 class="mb-2">Rejected work earns nothing</h4>
+              <p class="small muted mb-0">
+                A rejection leaves the claim at zero. Resubmitting with stronger
+                evidence is the route forward, not accumulating attempts.
+              </p>
+            </div>
+            <div class="panel">
+              <h4 class="mb-2">No request can change a score</h4>
+              <p class="small muted mb-0">
+                Scores are computed from the database on every read. There is no
+                stored score to tamper with, and no form field anywhere that
+                writes one.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Part one -->
+      <div class="section">
+        <span class="eyebrow">Part one</span>
+        <h2 class="mt-2 mb-3">Evidence strength, from 0 to 100</h2>
+        <p class="muted mb-5" style="max-width: 70ch">
+          Each skill gets an evidence strength. It is not the reputation score;
+          it is a measure of how well supported one claim is, and it feeds into
+          the points that claim earns.
+        </p>
+
+        <div class="card mb-4">
+          <div class="card-head"><h3>What each piece of evidence contributes</h3></div>
+          <div class="card-body">
+            <p class="mono small mb-5" style="color: var(--text-2)">
+              contribution = tier weight × complexity × recency × position factor
+            </p>
+
+            <h4 class="mb-3">Tier weight: what a reviewer decided the document is worth</h4>
+            <table class="calc mb-5">
+              <thead>
+                <tr><th>Tier</th><th>Meaning</th><th class="num">Weight</th></tr>
+              </thead>
+              <tbody>
+                <tr th:each="t : ${tiers}">
+                  <td class="strong" th:text="${t.label}">Tier</td>
+                  <td class="small muted" th:text="${t.hint}">hint</td>
+                  <td class="num strong" th:text="${#numbers.formatDecimal(t.weight, 1, 2)}">0.00</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="small muted mb-5">
+              Everything a student files starts at
+              <strong th:text="${tiers[0].label}">Self-reported</strong>, whose
+              weight is deliberately almost nothing. Only a reviewer can raise
+              it, and only the top two tiers count as proof. This single table is
+              what separates this platform from a list of links.
+            </p>
+
+            <h4 class="mb-3">Complexity: how substantial the work was</h4>
+            <p class="small muted mb-5">
+              A number from 1 to 5, claimed by the student and confirmed or
+              revised by the reviewer. It multiplies directly, so a serious
+              project at complexity 5 counts five times a small exercise at the
+              same tier.
+            </p>
+
+            <h4 class="mb-3">Recency: how current the work is</h4>
+            <p class="small muted mb-2">
+              Decays exponentially, with a half-life set by a
+              <strong th:text="${#numbers.formatDecimal(config.recencyDecayMonths, 1, 0)} + ' month'">36 month</strong>
+              constant, but never below
+              <strong th:text="${#numbers.formatDecimal(config.recencyFloor, 1, 2)}">0.50</strong>.
+            </p>
+            <p class="small muted mb-5">
+              The floor matters. A verified internship from three years ago is
+              still a real internship, so old evidence loses weight but never
+              becomes worthless.
+            </p>
+
+            <h4 class="mb-3">Position factor: diminishing returns</h4>
+            <p class="small muted mb-2">
+              Evidence on one skill is ordered strongest first, and each
+              successive piece is multiplied by
+              <strong th:text="${config.diminishingFactor}">0.7</strong>
+              again.
+            </p>
+            <p class="small muted mb-0">
+              So the second piece counts for
+              <strong th:text="${config.diminishingFactor}">0.7</strong>,
+              the third for about
+              <strong th:text="${#numbers.formatDecimal(config.diminishingFactor * config.diminishingFactor, 1, 2)}">0.49</strong>,
+              and the tenth for almost nothing. Filing a pile of weak links is
+              not a strategy here.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Turning the total into a 0 to 100 figure</h3></div>
+          <div class="card-body">
+            <p class="mono small mb-4" style="color: var(--text-2)"
+               th:text="'strength = 100 × (1 − e^(−raw ÷ ' + ${#numbers.formatDecimal(config.strengthScale, 1, 0)} + '))'">
+              formula
+            </p>
+            <p class="small muted mb-0">
+              A saturating curve, which gives the scale a genuine ceiling. The
+              practical effect is that the gap between no evidence and some
+              evidence is much larger than the gap between good and excellent,
+              which is the right shape: the first verified piece of proof is the
+              one that changes what a claim means.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Part two -->
+      <div class="section">
+        <span class="eyebrow">Part two</span>
+        <h2 class="mt-2 mb-3">Points, and where they come from</h2>
+
+        <div class="grid-halves">
+          <div class="card">
+            <div class="card-head"><h3>Verified skills</h3></div>
+            <div class="card-body">
+              <table class="calc mb-4">
+                <thead>
+                  <tr><th>Level</th><th>Meaning</th><th class="num">Base points</th></tr>
+                </thead>
+                <tbody>
+                  <tr th:each="l : ${levels}">
+                    <td class="strong" th:text="${l.label}">Level</td>
+                    <td class="small muted" th:text="${l.hint}">hint</td>
+                    <td class="num strong" th:text="${config.pointsFor(l)}">0</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <p class="mono small mb-3" style="color: var(--text-2)"
+                 th:text="'points = base + round(base × ' + ${config.evidenceQualityWeight}
+                          + ' × strength ÷ 100)'">formula</p>
+
+              <p class="small muted mb-0">
+                The quality bonus is additive rather than a penalty, so
+                verification is always worth having. At perfect evidence
+                strength a claim earns
+                <strong th:text="${#numbers.formatDecimal(1 + config.evidenceQualityWeight, 1, 1)}">1.5</strong>
+                times its base; with thin evidence it earns close to the base
+                and no less.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Verified portfolio items</h3></div>
+            <div class="card-body">
+              <table class="calc mb-4">
+                <thead>
+                  <tr><th>Kind</th><th class="num">Points</th></tr>
+                </thead>
+                <tbody>
+                  <tr th:each="t : ${types}">
+                    <td>
+                      <span class="strong" th:text="${t.label}">Type</span>
+                      <div class="tiny dim" th:text="${t.hint}">hint</div>
+                    </td>
+                    <td class="num strong" th:text="${config.pointsFor(t)}">0</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="small muted mb-0">
+                Each item is awarded once, under its own kind. An internship
+                that also produced a project is two separate records with two
+                separate reviews, not one record counted twice.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Part three -->
+      <div class="section">
+        <span class="eyebrow">Part three</span>
+        <h2 class="mt-2 mb-3">Endorsements, and why they are kept small</h2>
+
+        <div class="card">
+          <div class="card-body">
+            <p class="muted mb-5" style="max-width: 70ch">
+              An endorsement is the easiest thing on this platform to arrange
+              between friends, so it is the thing the model trusts least. Four
+              constraints apply at once.
+            </p>
+
+            <div class="grid grid-2 mb-5">
+              <div class="panel">
+                <h4 class="mb-2">Nothing on an unverified skill</h4>
+                <p class="small muted mb-0">
+                  Endorsements on a skill that has not been reviewed are worth
+                  exactly zero, so they can never stand in for verification.
+                </p>
+              </div>
+              <div class="panel">
+                <h4 class="mb-2">
+                  At most <span th:text="${config.endorsementsCountedPerSkill}">3</span> per skill
+                </h4>
+                <p class="small muted mb-0">
+                  Beyond that they are ignored, so a crowd cannot lift one claim
+                  indefinitely.
+                </p>
+              </div>
+              <div class="panel">
+                <h4 class="mb-2">
+                  Capped at
+                  <span th:text="${#numbers.formatPercent(config.endorsementShareCap, 1, 0)}">20%</span>
+                  of verified work
+                </h4>
+                <p class="small muted mb-0">
+                  The whole endorsement component can never exceed that share of
+                  the points earned from reviewed work. A student with no
+                  verified work has nothing for endorsements to multiply.
+                </p>
+              </div>
+              <div class="panel">
+                <h4 class="mb-2">Never your own, never twice</h4>
+                <p class="small muted mb-0">
+                  Self-endorsement is refused, and a unique database constraint
+                  stops the same person endorsing one skill more than once.
+                </p>
+              </div>
+            </div>
+
+            <h4 class="mb-3">What one endorsement is worth</h4>
+            <table class="calc">
+              <thead>
+                <tr><th>Who is endorsing</th><th class="num">Weight</th><th class="num">Value</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>A fellow student</td>
+                  <td class="num" th:text="${config.studentEndorserWeight}">0.6</td>
+                  <td class="num strong"
+                      th:text="${#numbers.formatDecimal(config.credibleEndorsement * config.studentEndorserWeight, 1, 1)}">0</td>
+                </tr>
+                <tr>
+                  <td>A verifier</td>
+                  <td class="num" th:text="${config.verifierEndorserWeight}">1.0</td>
+                  <td class="num strong"
+                      th:text="${#numbers.formatDecimal(config.credibleEndorsement * config.verifierEndorserWeight, 1, 1)}">0</td>
+                </tr>
+                <tr>
+                  <td>An administrator</td>
+                  <td class="num" th:text="${config.adminEndorserWeight}">1.0</td>
+                  <td class="num strong"
+                      th:text="${#numbers.formatDecimal(config.credibleEndorsement * config.adminEndorserWeight, 1, 1)}">0</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">
+                    Someone at the same college, multiplied by
+                    <span th:text="${config.sameCollegeEndorsementFactor}">0.5</span>
+                    <div class="formula">
+                      Mutual endorsement inside one cohort is the easiest kind to
+                      arrange, so it counts for less.
+                    </div>
+                  </td>
+                  <td class="num">reduced</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== Putting it together -->
+      <div class="section">
+        <div class="card">
+          <div class="card-head"><h3>The whole calculation</h3></div>
+          <div class="card-body">
+            <p class="mono small mb-5" style="color: var(--text-2)">
+              reputation = skill points + portfolio points + endorsement points
+            </p>
+            <p class="small muted mb-4">
+              Each component is rounded on its own and then added, so the
+              breakdown a student sees adds up exactly to the headline number
+              rather than approximately.
+            </p>
+            <p class="small muted mb-0">
+              Domain figures are the skill points inside one category. Portfolio
+              items count towards the total but are not attributed to a single
+              domain, because a project can serve several at once, and inventing
+              an attribution would be a guess presented as a fact.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== The caveat -->
+      <div class="section">
+        <div class="card card-pad"
+             style="background: var(--brand-800); border-color: var(--brand-800)">
+          <h2 style="color: #fff" class="mb-4">What this number is not</h2>
+          <p style="color: #c7d2e1; max-width: 70ch" class="mb-3">
+            A SkillProof reputation measures evidence that has been reviewed. It
+            is not a measure of intelligence, potential, or professional
+            competence, and it is not comparable across people who have had
+            different amounts of opportunity to collect reviewable work.
+          </p>
+          <p style="color: #c7d2e1; max-width: 70ch" class="mb-0">
+            A student with a low score may be excellent and simply new here. The
+            right way to read a profile is to open the breakdown and look at the
+            work, which is why every score on this platform expands into the
+            evidence behind it.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/public :: footer}"></footer>
+</div>
+</body>
+</html>

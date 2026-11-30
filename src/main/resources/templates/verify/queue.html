@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Review queue')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('verify')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Review queue')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Review queue</h1>
+          <p class="muted mb-0">
+            Submissions inside the categories you are authorised to review.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-3 mb-5">
+        <div class="stat">
+          <div class="stat-label">Waiting for you</div>
+          <div class="stat-value" th:text="${queue.size()}">0</div>
+          <div class="stat-note">In your scope, excluding your own work</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Decisions you have made</div>
+          <div class="stat-value" th:text="${decisionCount}">0</div>
+          <div class="stat-note">Permanently attributed to you</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Your review scope</div>
+          <div class="stat-value" th:text="${scopes.size()}">0</div>
+          <div class="stat-note">
+            <th:block th:if="${isAdmin}">
+              Administrators review every category
+            </th:block>
+            <th:block th:unless="${isAdmin}">
+              Categories granted by an administrator
+            </th:block>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scope. A reviewer with no scope sees an empty queue, and that needs
+           explaining rather than looking like a bug. -->
+      <div class="card mb-5">
+        <div class="card-head"><h3>What you are authorised to review</h3></div>
+        <div class="card-body">
+          <div class="chip-row" th:if="${!scopes.isEmpty()}">
+            <span class="chip" th:each="c : ${scopes}" th:text="${c.label}">Category</span>
+          </div>
+          <div th:if="${scopes.isEmpty()}" class="note">
+            <th:block th:replace="~{fragments/icons :: icon('alert')}"></th:block>
+            <span>
+              You have no review scope yet, so your queue is empty. Review
+              authority is granted per category by an administrator, and it does
+              not come automatically with the verifier role. Ask an
+              administrator to assign you one.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================== The queue -->
+      <div class="section-head">
+        <h2>Open submissions</h2>
+        <span class="section-note">Oldest first</span>
+      </div>
+
+      <div class="card" th:if="${queue.isEmpty()}">
+        <div class="card-body">
+          <div th:replace="~{fragments/bits :: empty('check', 'Queue is clear',
+            'Nothing is waiting in your categories. Submissions appear here as
+             soon as students send them.')}"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" th:unless="${queue.isEmpty()}">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Submission</th>
+              <th>Student</th>
+              <th>Category</th>
+              <th class="num">Evidence</th>
+              <th>Waiting since</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="r : ${queue}">
+              <td>
+                <span class="strong" th:text="${r.subjectTitle()}">Title</span>
+                <div class="tiny dim">
+                  <span th:text="${r.subjectType.label}">Type</span>
+                  &middot;
+                  <span th:text="${r.subjectDetail()}">Detail</span>
+                </div>
+              </td>
+              <td><th:block th:replace="~{fragments/bits :: who(${r.student})}"></th:block></td>
+              <td class="small" th:text="${r.category.label}">Category</td>
+              <td class="num" th:text="${r.reviewableEvidence().size()}">0</td>
+              <td class="small dim tight"
+                  th:text="${#temporals.format(r.submittedAt, 'd MMM, HH:mm')}">date</td>
+              <td class="tight">
+                <a th:href="@{'/verify/' + ${r.id}}" class="btn btn-sm btn-primary">
+                  Review
+                  <th:block th:replace="~{fragments/icons :: icon('arrow-right')}"></th:block>
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ===================================== Your history -->
+      <div class="section">
+        <div class="section-head">
+          <h2>Your decision history</h2>
+          <span class="section-note">Append-only, and attributed to you by name</span>
+        </div>
+
+        <div class="card" th:if="${history.isEmpty()}">
+          <div class="card-body">
+            <div th:replace="~{fragments/bits :: empty('file', 'No decisions yet',
+              'Decisions you make will be listed here permanently.')}"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap" th:unless="${history.isEmpty()}">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Submission</th>
+                <th>Student</th>
+                <th>Decision</th>
+                <th>Tier granted</th>
+                <th>Reason</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="d : ${history}">
+                <td>
+                  <span class="strong" th:text="${d.request.subjectTitle()}">Title</span>
+                  <div class="tiny dim" th:text="${d.request.category.label}">Category</div>
+                </td>
+                <td class="small" th:text="${d.request.student.name}">Student</td>
+                <td>
+                  <span class="badge"
+                        th:classappend="${d.decision.name() == 'APPROVED' ? 'badge-verified'
+                                        : (d.decision.name() == 'REJECTED' ? 'badge-rejected' : 'badge-pending')}"
+                        th:text="${d.decision.label}">Decision</span>
+                </td>
+                <td class="small dim"
+                    th:text="${d.tierGranted != null ? d.tierGranted.label : '—'}">tier</td>
+                <td class="small muted" style="max-width: 320px" th:text="${d.reason}">Reason</td>
+                <td class="small dim tight"
+                    th:text="${#temporals.format(d.decidedAt, 'd MMM, HH:mm')}">when</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

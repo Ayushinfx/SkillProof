@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- The in-application title bar, with the notification count and the link to
+     the public profile the student is actually building. -->
+<header th:fragment="topbar(title)" class="topbar">
+  <span class="topbar-title" th:text="${title}">Page</span>
+
+  <div class="topbar-actions">
+    <a th:if="${myStudent != null and myStudent.slug != null}"
+       th:href="@{'/p/' + ${myStudent.slug}}"
+       class="btn btn-sm btn-ghost" target="_blank" rel="noopener">
+      <th:block th:replace="~{fragments/icons :: icon('globe')}"></th:block>
+      View public profile
+    </a>
+
+    <a th:href="@{/notifications}" class="btn btn-sm">
+      <th:block th:replace="~{fragments/icons :: icon('bell')}"></th:block>
+      <span th:if="${unseenCount > 0}" th:text="${unseenCount}">0</span>
+      <span th:if="${unseenCount == 0}" class="dim">0</span>
+    </a>
+  </div>
+</header>
+
+</body>
+</html>

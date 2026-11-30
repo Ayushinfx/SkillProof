@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Header for the public pages. Shows the right call to action depending on
+     whether anybody is signed in. -->
+<header th:fragment="header" class="site-header">
+  <div class="wrap">
+    <a th:href="@{/}" class="brand">
+      <span class="brand-mark">
+        <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+      </span>
+      SkillProof
+    </a>
+
+    <nav class="site-nav">
+      <a th:href="@{/how-it-works}">How it works</a>
+      <a th:href="@{/scoring}">Scoring</a>
+      <a th:href="@{/discover}">Discover</a>
+      <a th:href="@{/leaderboard}">Leaderboards</a>
+
+      <th:block th:if="${signedIn}">
+        <a th:href="@{/dashboard}" class="btn btn-sm btn-primary">
+          Dashboard
+          <th:block th:replace="~{fragments/icons :: icon('arrow-right')}"></th:block>
+        </a>
+      </th:block>
+      <th:block th:unless="${signedIn}">
+        <a th:href="@{/login}" class="btn btn-sm">Sign in</a>
+        <a th:href="@{/register}" class="btn btn-sm btn-primary">Create account</a>
+      </th:block>
+    </nav>
+  </div>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+  <div class="wrap">
+    <div>
+      <strong>SkillProof</strong>
+      &nbsp;&middot;&nbsp;
+      <span class="dim">Your skills. Your work. Your proof.</span>
+      <div class="tiny dim mt-2">
+        Scoring rules version <span th:text="${rulesVersion}">2.0</span>.
+        A reputation score measures evidence that has been reviewed. It is not a
+        measure of a person.
+      </div>
+    </div>
+    <nav>
+      <a th:href="@{/how-it-works}">How it works</a>
+      <a th:href="@{/scoring}">Scoring model</a>
+      <a th:href="@{/discover}">Discover</a>
+      <a th:href="@{/leaderboard}">Leaderboards</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

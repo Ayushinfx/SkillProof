@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!--
+  The document head, in one place, so every page gets the same viewport, the
+  same stylesheet and a title built the same way.
+-->
+<head th:fragment="head(pageTitle)">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="referrer" content="same-origin"/>
+  <title th:text="${pageTitle != null ? pageTitle + ' · SkillProof' : 'SkillProof'}">SkillProof</title>
+  <meta name="description"
+        content="SkillProof turns student claims into verified, evidence-backed skill profiles."/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="icon" th:href="@{/img/favicon.svg}" type="image/svg+xml"/>
+</head>
+
+</html>

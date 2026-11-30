@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Application navigation.
+
+  What appears here is driven by the model flags that GlobalModelAdvice sets
+  from the signed-in account, so a student never sees a reviewer link and a
+  reviewer with no portfolio never sees an empty "My skills". These flags are
+  presentation only: hiding a link is a courtesy, and every one of these
+  destinations is independently protected by the security configuration and by
+  the services behind it.
+-->
+<aside th:fragment="sidebar(active)" class="sidebar">
+
+  <div class="sidebar-head">
+    <a th:href="@{/dashboard}" class="brand brand-on-dark">
+      <span class="brand-mark">
+        <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+      </span>
+      SkillProof
+    </a>
+  </div>
+
+  <!-- Student area -->
+  <th:block th:if="${isStudent}">
+    <div class="sidebar-section">My portfolio</div>
+    <nav>
+      <a th:href="@{/dashboard}" class="sidebar-link"
+         th:classappend="${active == 'dashboard' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('dashboard')}"></th:block>
+        Dashboard
+      </a>
+      <a th:href="@{/profile}" class="sidebar-link"
+         th:classappend="${active == 'profile' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('user')}"></th:block>
+        My profile
+      </a>
+      <a th:href="@{/skills}" class="sidebar-link"
+         th:classappend="${active == 'skills' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('spark')}"></th:block>
+        My skills
+      </a>
+      <a th:href="@{/evidence}" class="sidebar-link"
+         th:classappend="${active == 'evidence' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('file')}"></th:block>
+        Evidence
+      </a>
+      <a th:href="@{/achievements}" class="sidebar-link"
+         th:classappend="${active == 'achievements' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('folder')}"></th:block>
+        Portfolio
+      </a>
+      <a th:href="@{/verification}" class="sidebar-link"
+         th:classappend="${active == 'verification' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        Verification
+      </a>
+      <a th:href="@{/endorsements}" class="sidebar-link"
+         th:classappend="${active == 'endorsements' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('thumbs')}"></th:block>
+        Endorsements
+      </a>
+    </nav>
+  </th:block>
+
+  <!-- Reviewer area -->
+  <th:block th:if="${isReviewer}">
+    <div class="sidebar-section">Reviewing</div>
+    <nav>
+      <a th:href="@{/verify}" class="sidebar-link"
+         th:classappend="${active == 'verify' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('shield-check')}"></th:block>
+        Review queue
+        <span class="sidebar-count" th:if="${reviewQueueSize > 0}"
+              th:text="${reviewQueueSize}">0</span>
+      </a>
+    </nav>
+  </th:block>
+
+  <!-- Administration -->
+  <th:block th:if="${isAdmin}">
+    <div class="sidebar-section">Administration</div>
+    <nav>
+      <a th:href="@{/admin}" class="sidebar-link"
+         th:classappend="${active == 'admin' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('chart')}"></th:block>
+        Overview
+      </a>
+      <a th:href="@{/admin/accounts}" class="sidebar-link"
+         th:classappend="${active == 'admin-accounts' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('users')}"></th:block>
+        Accounts
+      </a>
+      <a th:href="@{/admin/verifiers}" class="sidebar-link"
+         th:classappend="${active == 'admin-verifiers' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('shield')}"></th:block>
+        Verifiers
+      </a>
+      <a th:href="@{/admin/reports}" class="sidebar-link"
+         th:classappend="${active == 'admin-reports' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('flag')}"></th:block>
+        Reports
+      </a>
+      <a th:href="@{/admin/categories}" class="sidebar-link"
+         th:classappend="${active == 'admin-categories' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('list')}"></th:block>
+        Skill catalogue
+      </a>
+      <a th:href="@{/admin/audit}" class="sidebar-link"
+         th:classappend="${active == 'admin-audit' ? 'is-active' : ''}">
+        <th:block th:replace="~{fragments/icons :: icon('file')}"></th:block>
+        Audit log
+      </a>
+    </nav>
+  </th:block>
+
+  <!-- Open to everyone signed in -->
+  <div class="sidebar-section">Explore</div>
+  <nav>
+    <a th:href="@{/discover}" class="sidebar-link"
+       th:classappend="${active == 'discover' ? 'is-active' : ''}">
+      <th:block th:replace="~{fragments/icons :: icon('search')}"></th:block>
+      Discover
+    </a>
+    <a th:href="@{/leaderboard}" class="sidebar-link"
+       th:classappend="${active == 'leaderboard' ? 'is-active' : ''}">
+      <th:block th:replace="~{fragments/icons :: icon('trophy')}"></th:block>
+      Leaderboards
+    </a>
+    <a th:href="@{/settings}" class="sidebar-link"
+       th:classappend="${active == 'settings' ? 'is-active' : ''}">
+      <th:block th:replace="~{fragments/icons :: icon('settings')}"></th:block>
+      Settings
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="sidebar-who">
+      <span class="avatar avatar-sm"
+            th:text="${account != null ? account.resolveName().substring(0,1) : '?'}">A</span>
+      <span class="truncate">
+        <span class="sidebar-who-name" th:text="${account?.resolveName()}">Name</span>
+        <span class="sidebar-who-role" th:text="${account?.role?.label}">Role</span>
+      </span>
+    </div>
+    <form th:action="@{/logout}" method="post" class="mt-3">
+      <button type="submit" class="btn btn-sm btn-block">
+        <th:block th:replace="~{fragments/icons :: icon('logout')}"></th:block>
+        Sign out
+      </button>
+    </form>
+  </div>
+</aside>
+
+</body>
+</html>

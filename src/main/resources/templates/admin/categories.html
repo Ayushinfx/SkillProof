@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Skill catalogue')}"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app-shell">
+  <aside th:replace="~{fragments/sidebar :: sidebar('admin-categories')}"></aside>
+
+  <div class="app-main">
+    <header th:replace="~{fragments/topbar :: topbar('Skill catalogue')}"></header>
+
+    <main class="app-content" id="main">
+      <div th:replace="~{fragments/flash :: flash}"></div>
+
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>Skill catalogue</h1>
+          <p class="muted mb-0">
+            The fixed set of categories every skill and every review scope maps
+            onto.
+          </p>
+        </div>
+      </div>
+
+      <!--
+        This page is read-only, and says so rather than presenting a form that
+        does nothing. The categories are a compiled enumeration, which is a
+        design decision with consequences worth stating: a student cannot invent
+        a category to escape review, every verifier scope is guaranteed to match
+        a real category, and the scoring model has a closed set of domains.
+        The cost is that adding a category needs a deployment.
+      -->
+      <div class="note mb-5">
+        <th:block th:replace="~{fragments/icons :: icon('info')}"></th:block>
+        <span>
+          <strong>This catalogue is fixed in the application, not editable
+          here.</strong>
+          That is deliberate. A student cannot invent a category to dodge review,
+          every verifier scope is guaranteed to match a real category, and the
+          domain leaderboards have a closed set to work from. The trade-off is
+          that adding a category requires a code change and a deployment.
+        </span>
+      </div>
+
+      <div class="grid-halves">
+        <div class="card">
+          <div class="card-head">
+            <h3>Technical</h3>
+            <span class="right tiny dim" th:text="${technical.size()} + ' categories'">0</span>
+          </div>
+          <table class="data">
+            <thead>
+              <tr><th>Category</th><th class="num">Verified skills</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="c : ${technical}">
+                <td class="small" th:text="${c.label}">Category</td>
+                <td class="num small dim">
+                  <th:block th:each="s : ${stats.categoryDistribution}"
+                            th:if="${s.label == c.label}" th:text="${s.value}">0</th:block>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Non-technical</h3>
+            <span class="right tiny dim" th:text="${nonTechnical.size()} + ' categories'">0</span>
+          </div>
+          <table class="data">
+            <thead>
+              <tr><th>Category</th><th class="num">Verified skills</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="c : ${nonTechnical}">
+                <td class="small" th:text="${c.label}">Category</td>
+                <td class="num small dim">
+                  <th:block th:each="s : ${stats.categoryDistribution}"
+                            th:if="${s.label == c.label}" th:text="${s.value}">0</th:block>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-5">
+        <div class="card-head"><h3>Where the catalogue is used</h3></div>
+        <div class="card-body">
+          <ul class="small muted" style="padding-left: 18px; margin: 0">
+            <li class="mb-2">
+              Every skill a student adds belongs to exactly one category.
+            </li>
+            <li class="mb-2">
+              A submission is routed to reviewers holding a scope for its
+              category, which is what keeps a cybersecurity claim away from a
+              reviewer who only assesses public speaking.
+            </li>
+            <li class="mb-2">
+              Domain reputation and the domain leaderboards are grouped by
+              category.
+            </li>
+            <li>
+              A portfolio item is assessed under a category the student picks at
+              submission, since a project can touch several.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
