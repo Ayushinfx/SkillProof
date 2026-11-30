@@ -10,6 +10,7 @@ import com.skillproof.service.StatsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.util.List;
 
@@ -60,7 +61,16 @@ public class HomeController {
         return "scoring";
     }
 
-    @GetMapping("/denied")
+    /**
+     * The access-denied page.
+     *
+     * <p>Mapped to every HTTP method on purpose. Spring Security forwards to
+     * this path when it refuses a request, and a forward preserves the original
+     * method, so a denied POST arrives here as a POST. Restricting this to GET
+     * turned a refusal into a 405 and then a 500 error page, which told the
+     * user nothing about what had actually happened.
+     */
+    @RequestMapping("/denied")
     public String denied(Model model) {
         model.addAttribute("reason",
                 "You do not have permission to do that.");

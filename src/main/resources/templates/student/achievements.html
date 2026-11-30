@@ -130,22 +130,22 @@
       </div>
 
       <!-- ===================================== Sections by type -->
-      <th:block th:each="t : ${types}">
+      <th:block th:each="section : ${sections}" th:with="t=${section.type}">
         <div class="section">
           <div class="section-head">
             <h2 th:text="${t.plural}">Section</h2>
-            <span class="section-note" th:text="${grouped[t].size()} + ' item(s)'">0</span>
+            <span class="section-note" th:text="${section.size()} + ' item(s)'">0</span>
           </div>
 
-          <div class="card" th:if="${grouped[t].isEmpty()}">
+          <div class="card" th:if="${section.isEmpty()}">
             <div class="card-body">
               <div th:replace="~{fragments/bits :: empty('folder',
                    'No ' + ${#strings.toLowerCase(t.plural)} + ' yet', ${t.hint})}"></div>
             </div>
           </div>
 
-          <div class="grid grid-2" th:unless="${grouped[t].isEmpty()}">
-            <div class="card" th:each="a : ${grouped[t]}">
+          <div class="grid grid-2" th:unless="${section.isEmpty()}">
+            <div class="card" th:each="a : ${section.items}">
               <div class="card-head">
                 <div class="truncate">
                   <h3 class="truncate" th:text="${a.title}">Title</h3>

@@ -1,0 +1,21 @@
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+WORKDIR /workspace
+COPY pom.xml .
+COPY src ./src
+RUN mvn -B -DskipTests package
+
+FROM eclipse-temurin:17-jre-jammy
+
+WORKDIR /app
+COPY --from=build /workspace/target/skillproof-1.0.0.jar /app/skillproof.jar
+
+# Vercel routes requests to port 80 by default. Its container instances are
+# stateless, so database records must live in MySQL and uploads are temporary.
+ENV PORT=80 \
+    SPRING_PROFILES_ACTIVE=mysql \
+    SKILLPROOF_SEED_ENABLED=false \
+    UPLOAD_DIR=/tmp/skillproof-uploads
+
+EXPOSE 80
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/skillproof.jar"]

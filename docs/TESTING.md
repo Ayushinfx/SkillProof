@@ -4,10 +4,10 @@
 ./mvnw test
 ```
 
-**82 automated tests across 4 suites. All passing.**
+**111 automated tests across 5 suites. All passing.**
 
 ```
-Tests run: 82, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 111, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -37,6 +37,9 @@ Three principles:
    second and makes a failure unambiguous.
 3. **The workflow is tested against a real database**, because the properties
    worth proving there are about state transitions and persistence.
+4. **A 200 is not evidence that a page works.** Thymeleaf streams output, so a
+   failing template has already committed a 200 before it stops writing. Every
+   rendering assertion checks the body is complete, not just the status.
 
 ---
 
@@ -47,6 +50,7 @@ Three principles:
 | `service/ScoringServiceTest` | 27 | Unit, no Spring | ~0.9 s |
 | `SecurityRulesTest` | 30 | Integration, MockMvc plus services | ~17 s |
 | `VerificationWorkflowTest` | 21 | Integration, services plus database | ~8 s |
+| `PageRenderingTest` | 29 | Integration, renders every page | ~34 s |
 | `ApplicationSmokeTest` | 4 | Context and configuration binding | ~13 s |
 
 Integration tests run on the `test` profile: H2 with `create-drop`, seeding
@@ -253,7 +257,37 @@ configured points), `anAchievementNeedsSomethingCheckable`.
 
 ---
 
-## 6. `ApplicationSmokeTest` — 4 tests
+## 6. `PageRenderingTest` — 29 tests
+
+Renders every page against a fixture that holds skills in **all four**
+verification states, plus evidence, portfolio items, an endorsement, an open
+review and an open report. The state coverage is the point: several templates
+only touch their broken branch once the data reaches it.
+
+Each assertion checks three things, not one:
+
+1. the status is 200;
+2. the body is not blank;
+3. the body contains both a known marker and its closing `</html>` tag, so a
+   truncated page fails.
+
+| Group | Pages |
+|---|---|
+| `PublicPages` | landing, how-it-works, scoring, discover, leaderboard, login, register, public profile |
+| `StudentPages` | dashboard, profile, skills, evidence, achievements, verification, endorsements, notifications, settings, skill breakdown |
+| `ReviewerPages` | queue, review detail |
+| `AdminPages` | overview, accounts, verifiers, reports, categories, audit |
+| `ErrorPages` | denied on GET, denied on POST, not-found |
+
+`ErrorPages.deniedPageRendersOnPost` covers a second real bug: Spring Security
+forwards to the access-denied page preserving the original HTTP method, so a
+refused POST arrives as a POST. The handler was mapped to GET only, which turned
+every refused POST into a 405 and then a 500 error page instead of the denied
+page.
+
+---
+
+## 7. `ApplicationSmokeTest` — 4 tests
 
 `contextLoads`, `scoringConfigurationIsBound`,
 `theEngineExposesTheSameConfiguration`, `storageConfigurationIsBound`.
@@ -266,16 +300,30 @@ genuinely bound, and that the engine and the published page read the same object
 
 ---
 
-## 7. Manual test cases
+## 8. Manual test cases
 
 Automated tests do not cover rendering, layout or the browser paths. These were
 verified by hand against a running instance.
 
 ### Page rendering
 
-All 29 distinct routes were requested and asserted to return 200, signed out and
-as each of the three roles (37 requests in total, since the shared pages were
-checked once per role).
+All 29 distinct routes were requested signed out and as each of the three roles
+(37 requests in total, since the shared pages were checked once per role).
+
+**A status code alone was not enough, and this is worth recording.** Thymeleaf
+streams its output: by the time a template expression fails, the response has
+already been committed with a 200 and the server simply stops writing. Two
+genuinely broken templates therefore reported as healthy in the status sweep
+while serving truncated HTML:
+
+| Template | Bug | Why the sweep missed it |
+|---|---|---|
+| `student/evidence.html` | `s.isPending()` written outside a `${...}` block, so the expression could not be parsed | Only evaluated when the skill `<select>` iterated, and the page still returned 200 with a half-written body |
+| `student/achievements.html` | `grouped[t]` indexed a map with an enum key and resolved to null | Same: 200, truncated body |
+
+Both were found by `PageRenderingTest`, which now asserts the response contains
+its closing `</html>` tag and a known marker. The manual sweep below is still
+run, but it is no longer the primary check.
 
 | Area | Routes | Result |
 |---|---|---|
@@ -334,13 +382,14 @@ rather than literals.
 
 ---
 
-## 8. Not covered
+## 9. Not covered
 
 Stated rather than implied.
 
-- **No browser automation.** Rendering was verified by HTTP status and by hand,
-  not by Selenium or Playwright. A template that renders but looks wrong would
-  not be caught automatically.
+- **No browser automation.** `PageRenderingTest` proves each page renders
+  completely, but not that it *looks* right. There is no Selenium or Playwright,
+  so a page with correct markup and a broken layout would not be caught
+  automatically.
 - **No load or performance testing.** Reputation is recomputed per request;
   that is correct but not benchmarked, and the overall leaderboard computes every
   student's reputation on each load.
@@ -357,7 +406,7 @@ Stated rather than implied.
 
 ---
 
-## 9. Running subsets
+## 10. Running subsets
 
 ```bash
 ./mvnw test                                        # everything

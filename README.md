@@ -493,19 +493,29 @@ Full reasoning, the data model and the entity-relationship diagram are in
 ./mvnw test
 ```
 
-**82 tests, all passing.**
+**111 tests, all passing.**
 
 | Suite | Tests | What it proves |
 |---|---|---|
 | `ScoringServiceTest` | 27 | The four scoring rules, evidence strength curve behaviour, endorsement caps, domain attribution, and that the breakdown sums exactly to the headline total. Pure unit tests, no Spring context. |
 | `SecurityRulesTest` | 30 | Self-verification, privilege escalation, ownership, private evidence visibility, endorsement loops, CSRF and anonymous access. One test per security claim in this README. |
 | `VerificationWorkflowTest` | 21 | The workflow end to end against a real database: all three outcomes, locking, duplicate prevention, audit entries and notifications. |
+| `PageRenderingTest` | 29 | Every page rendered against data in every verification state, asserting the body is complete rather than merely a 200. |
 | `ApplicationSmokeTest` | 4 | The context loads and the scoring configuration is genuinely bound rather than silently defaulted. |
 
 The most valuable tests are the negative ones. `SecurityRulesTest` asserts that
 posting `role=ADMIN` to the registration form still produces a student, that a
 verifier who is also a student cannot approve their own submission, and that a
 student cannot download another student's evidence document.
+
+`PageRenderingTest` exists because of a lesson worth passing on. Thymeleaf
+streams its output, so a template that fails halfway through has **already
+committed a 200 response** and simply stops writing. A sweep that checks status
+codes reports such a page as healthy while it is in fact truncated. Two real
+template bugs hid behind exactly that, so these tests assert the response
+contains its closing tag and a known marker, and they render against a fixture
+holding skills in all four verification states, because several templates only
+touch their broken branch when the data reaches it.
 
 See [`docs/TESTING.md`](docs/TESTING.md) for the full list and for manual test
 cases covering the browser paths that automated tests do not reach.
@@ -577,6 +587,11 @@ For a real deployment:
 - Replace `spring.jpa.hibernate.ddl-auto=update` with a migration tool such as
   Flyway before the schema matters.
 - Change the seeded administrator password, or do not seed at all.
+
+For Vercel, see [`docs/VERCEL.md`](docs/VERCEL.md). The repository includes a
+`Dockerfile.vercel` for deploying the Spring Boot server as a Vercel HTTP
+container; it requires an external MySQL database, and file uploads currently
+use temporary container storage.
 
 ---
 

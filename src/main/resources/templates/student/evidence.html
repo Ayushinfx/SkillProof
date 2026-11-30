@@ -45,8 +45,8 @@
                   <option value="" disabled selected>Choose a skill</option>
                   <option th:each="s : ${skills}" th:value="${s.id}"
                           th:disabled="${s.isPending()}"
-                          th:text="${s.name} + ' (' + ${s.status.label}
-                                   + (s.isPending() ? ' — locked while in review' : '') + ')'">Skill</option>
+                          th:text="${s.name + ' (' + s.status.label
+                                   + (s.isPending() ? ' - locked while in review' : '') + ')'}">Skill</option>
                 </select>
               </div>
 

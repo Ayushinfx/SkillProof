@@ -1,6 +1,7 @@
 target/
 data/
 .idea/
+.vercel/
 *.iml
 .env
 .env.*
@@ -8,3 +9,6 @@ data/
 application-local.properties
 application-secret.properties
 *.log
+
+.vercel
+.env*

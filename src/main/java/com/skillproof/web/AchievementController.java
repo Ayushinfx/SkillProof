@@ -12,9 +12,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** Projects, certifications, internships and competition results. */
 @Controller
@@ -42,14 +41,20 @@ public class AchievementController {
                        Model model) {
         Student student = accounts.requireStudent(auth);
 
-        // Grouped by type so each portfolio section gets its own panel, while
-        // the records all live in one table.
-        Map<AchievementType, List<Achievement>> grouped = new LinkedHashMap<>();
+        // One section per type, so each portfolio section gets its own panel
+        // while the records all live in one table.
+        //
+        // Deliberately a list of sections rather than a map keyed by the enum.
+        // Indexing a map with an enum key from a template expression resolved
+        // to null, which failed mid-render after the response had already been
+        // committed with a 200 — a broken page that still looked healthy to
+        // anything checking only the status code.
+        List<Section> sections = new ArrayList<>();
         for (AchievementType value : AchievementType.values()) {
-            grouped.put(value, achievements.of(student, value));
+            sections.add(new Section(value, achievements.of(student, value)));
         }
 
-        model.addAttribute("grouped", grouped);
+        model.addAttribute("sections", sections);
         model.addAttribute("types", AchievementType.values());
         model.addAttribute("selectedType", type == null ? AchievementType.PROJECT : type);
         model.addAttribute("categories", SkillCategory.values());
@@ -105,6 +110,18 @@ public class AchievementController {
         verification.submitAchievement(student, id, category, note);
         flash.addFlashAttribute("success", "Sent for review.");
         return "redirect:/achievements";
+    }
+
+    /** One portfolio section: a type, and the items the student has of it. */
+    public record Section(AchievementType type, List<Achievement> items) {
+
+        public boolean isEmpty() {
+            return items.isEmpty();
+        }
+
+        public int size() {
+            return items.size();
+        }
     }
 
     /**
